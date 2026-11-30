@@ -1,12 +1,12 @@
 # Cierre de convocatoria: el alumno queda en solo consulta
 
-> **Objetivo:** pasado el cierre de la convocatoria, el egresado ve su estatus pero ya no cambia nada; el personal sigue trabajando igual.
+> **Objetivo:** pasado el cierre de la convocatoria, el egresado ve su estatus pero ya no cambia nada; nadie libera ni cobra el no adeudo de biblioteca y no sale ningún recordatorio. El resto del personal sigue trabajando igual.
 
-> **Provisional (2026-11-29).** Solución rápida para el cierre del 27-nov-2026. Cómo arranca la siguiente convocatoria (qué se recicla del avance) está pendiente de diseño.
+> **Provisional (2026-11-29; Biblioteca, Caja y recordatorios 2026-11-30).** Solución rápida para el cierre del 27-nov-2026. Cómo arranca la siguiente convocatoria (qué se recicla del avance) está pendiente de diseño, y `closes_at` es en realidad el cierre del REGISTRO: hay que separarlo del fin de la convocatoria.
 
 | | |
 |---|---|
-| **Actor(es)** | 👤 alumno (lo sufre) · 🤖 sistema (lo decide) |
+| **Actor(es)** | 👤 alumno · 👤 Biblioteca · 👤 Caja (lo sufren) · 🤖 sistema (lo decide) |
 | **Permiso(s)** | ninguno nuevo |
 | **Trigger** | el reloj: `db_now()` pasa el `closes_at` de la convocatoria |
 | **Precondiciones** | ninguna convocatoria `status='open'` dentro de `[opens_at, closes_at]` |
@@ -33,11 +33,15 @@
 | `partials/cita_card.html` | Sin confirmar, pedir cambio ni cancelar; sin cita: «Sin cita de cotejo» en vez de «Te toca agendar». |
 | `partials/student/_cita_panel.html` | Sin selector de horas ni la frase de por qué no puede agendar. |
 | `partials/student/_replacement_notice.html` | Sin el botón «Subir reemplazo». |
-| `services/mail_reminders.py` · `_documentos` | No encola `docs_reminder` (reloj real, no el `now` del barrido). Cita, encuesta y pago siguen. |
+| `student/dashboard.html` · no adeudo | Sin «Pasa a Caja a pagar…»: «tu Constancia de no adeudo queda como está». `_cita_panel.html`: sin «puedes pagar en Caja». |
+| `services/mail_reminders.py` · `run` | `{"closed": True}`: no encola NINGÚN recordatorio (cita, documentos, encuesta, pago) ni su aviso in-app. Reloj real, no el `now` del barrido. |
+| `services/library_clearance_service.py` · `_assert_cohort_open` | `ValueError` con `MSG_CONVOCATORIA_CERRADA` (las rutas lo vuelven **400 + `X-Tt-Error`**) en Registrar/Corregir, Constancia previa (Biblioteca, cotejo y expediente), Observar, Activar y Registrar pago. El lote «Sin adeudo» omite cada fila con ese motivo. **Siguen:** Revertir pago, Revertir, Deshacer previa, y la previa IMPORTADA (`by="import"`, dentro de la inscripción). |
+| `admin/partials/library_body.html` · `cashier_body.html` | Aviso «Convocatoria finalizada» (`cohort_closed`); sin botones que liberen ni cobren; las reversas se quedan. |
+| `_appt_attend.html` · `_exp_phase.html` | «Constancia previa…» solo con `prior_open`; «Deshacer» sigue con `can_register_prior`. |
 
 ## Qué NO cubre
 
-- Rutas del personal: no pasan por este router.
+- Rutas del personal: no pasan por este router. Fuera de Biblioteca y Caja, el personal sigue con todo (revisar documentos, cotejo, dictaminar fases, GTV).
 - Encuesta de egresados (`pages/public.py`): tiene su propio `open/closed` en la pestaña Encuestas.
 - Inscripción pública: ya la cierra `is_public_enrollment_open`; el seguimiento (`accepts_enrollment_followup`) sigue con `status='open'`.
 - Avisos que dispara el personal (p. ej. rechazar un documento) siguen diciendo «súbelo de nuevo».
@@ -48,4 +52,4 @@
 - [Inscripción pública](xcut_public_enrollment.md) — la ventana de la convocatoria.
 - [Correos al egresado](xcut_student_email_notifications.md) — recordatorios.
 
-Tests: `tests/fastapi/titulatec/test_cierre_solo_consulta.py`, `test_mail_reminders.py::test_convocatoria_cerrada_no_pide_subir_documentos`.
+Tests: `tests/fastapi/titulatec/test_cierre_solo_consulta.py`, `test_cierre_biblioteca_caja.py`, `test_mail_reminders.py::test_convocatoria_cerrada_calla_todos_los_recordatorios`.

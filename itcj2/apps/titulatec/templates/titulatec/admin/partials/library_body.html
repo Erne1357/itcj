@@ -228,7 +228,15 @@
   </div>
   {% endif %}
 
-  {% if status == 'pending' and rows %}
+  {% if cohort_closed %}
+  <div class="tt-card mb-3" id="tt-lib-cohort-closed">
+    <span class="tt-kicker"><i class="bi bi-calendar-x me-1"></i>Convocatoria finalizada</span>
+    <p class="mb-0 small">El no adeudo ya no se registra ni se cobra hasta la siguiente convocatoria.
+       Solo puedes revertir lo ya registrado.</p>
+  </div>
+  {% endif %}
+
+  {% if status == 'pending' and rows and not cohort_closed %}
   <div id="tt-library-bulk-fields" class="d-none">{{ tab_fields(status, q, page) }}</div>
   <div class="tt-card mb-3 d-flex flex-wrap align-items-center gap-2">
     <span class="small text-body-secondary">Marca los egresados sin adeudo y regístralos de una vez.</span>
@@ -258,15 +266,15 @@
   <div class="tt-table-wrap">
     <table class="table table-sm align-middle">
       <thead><tr>
-        {% if status == 'pending' %}<th class="tt-lib-th-check"></th>{% endif %}
+        {% if status == 'pending' and not cohort_closed %}<th class="tt-lib-th-check"></th>{% endif %}
         <th>Egresado</th><th>Control</th><th>Carrera</th><th>Convocatoria</th>
         <th>Inscrito</th><th>Monto</th><th>Estado</th><th>Folio</th><th></th>
       </tr></thead>
       <tbody>
-      {% set ncols = 10 if status == 'pending' else 9 %}
+      {% set ncols = 10 if (status == 'pending' and not cohort_closed) else 9 %}
       {% for r in rows %}
       <tr id="lib-{{ r.id }}">
-        {% if status == 'pending' %}
+        {% if status == 'pending' and not cohort_closed %}
         <td><input type="checkbox" name="ids" value="{{ r.id }}" data-tt-count-into="#tt-lib-bulk-count"
                    aria-label="Seleccionar a {{ r.student }}"></td>
         {% endif %}
@@ -332,6 +340,8 @@
           {% if r.revoked %}
             <span class="tt-pill tt-pill--neutral">Revocada</span>
             <p class="small mb-0 mt-1">La inscripción fue revocada: no hay acciones.</p>
+          {% elif cohort_closed and r.status in ('pending', 'awaiting_payment', 'observed') %}
+            <span class="tt-pill tt-pill--neutral">Convocatoria finalizada</span>
           {% elif r.status == 'pending' %}
             <div class="tt-lib-actions">
               <form hx-post="/titulatec/admin/biblioteca/{{ r.id }}/registrar"
@@ -376,7 +386,7 @@
           {% endif %}
         </td>
       </tr>
-      {% if not r.revoked and r.status == 'pending' %}
+      {% if not r.revoked and r.status == 'pending' and not cohort_closed %}
       {% call lib_panel(r, ncols) %}
         {% call lib_picker('Dictaminar a ' ~ r.student) %}
           {{ lib_option(r, 'debt', 'Con adeudo', 'Pasa a Caja a pagar el adeudo más la donación.') }}
@@ -420,7 +430,7 @@
         </div>
       {% endcall %}
       {% endif %}
-      {% if not r.revoked and r.status == 'awaiting_payment' %}
+      {% if not r.revoked and r.status == 'awaiting_payment' and not cohort_closed %}
       {% call lib_panel(r, ncols) %}
         {% call lib_picker('Opciones de ' ~ r.student) %}
           {{ lib_option(r, 'fix', 'Corregir monto', 'Cambia el adeudo; se vuelve a calcular el total con la donación vigente.') }}
@@ -452,7 +462,7 @@
           {{ obsdebt_form(r, 'Entregar libro', 'Observar con adeudo', 'Registrar observación con adeudo') }}
         </div>
       {% endcall %}
-      {% elif not r.revoked and r.status == 'observed' %}
+      {% elif not r.revoked and r.status == 'observed' and not cohort_closed %}
       {% call lib_panel(r, ncols) %}
         {% if r.observation_kind == 'with_debt' and r.held %}
         {# Pago retenido: solo el motivo (spec 2026-10-07 §2). #}

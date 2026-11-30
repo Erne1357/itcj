@@ -342,6 +342,7 @@ def _detail_ctx(db, process_id: int, *, user_id: int, doc_abierto=None) -> dict 
     # ofrecía junto a la «Revocada» de m42, al que llega una cita `attended`
     # que `ProcessService.cancel` deja vigente).
     can_register_prior = False
+    prior_open = False
     # Reemplazo de documentos en el cotejo (spec 2026-10-15 §7.1): cada botón
     # solo se pinta para quien tiene su permiso; `replacement_phase_ok` (proceso
     # activo y fase 01 cerrada) evita ofrecer un botón que el servicio
@@ -354,6 +355,11 @@ def _detail_ctx(db, process_id: int, *, user_id: int, doc_abierto=None) -> dict 
         can_mark_reqs = "titulatec.process.api.requirement.mark" in _user_perms
         can_register_prior = ("titulatec.library_clearance.api.prior" in _user_perms
                               and proc.status != "cancelled")
+        if can_register_prior:
+            from itcj2.apps.titulatec.services.library_clearance_service import (
+                LibraryClearanceService as _Biblioteca,
+            )
+            prior_open = _Biblioteca.cohort_open(db)
         can_request_replacement = ("titulatec.document.api.request_replacement"
                                    in _user_perms)
         can_approve_docs = "titulatec.document.api.approve" in _user_perms
@@ -498,6 +504,9 @@ def _detail_ctx(db, process_id: int, *, user_id: int, doc_abierto=None) -> dict 
         "survey": survey,
         "library": library,
         "can_register_prior": can_register_prior,
+        # «Constancia previa…» solo con la convocatoria abierta (cierre
+        # 2026-11-30); «Deshacer» es reversa y sigue con `can_register_prior`.
+        "prior_open": prior_open,
         "can_request_replacement": can_request_replacement,
         "can_approve_docs": can_approve_docs,
         # La regla de `DocumentService.replacement_phase_ok` (activo y fase 01
