@@ -29,7 +29,12 @@
   {%- endif %}
 </p>
 {% if reason %}{{ m.motivo(reason) }}{% endif %}
-{% if to_status == "awaiting_payment" %}
+{% if closed %}
+<p style="margin:0 0 24px;">
+  La convocatoria ya finalizó: tu Constancia de no adeudo queda así hasta la siguiente
+  convocatoria. Mantente al pendiente el próximo semestre.
+</p>
+{% elif to_status == "awaiting_payment" %}
 <p style="margin:0 0 24px;">
   Tu pago{% if total %} de <strong>{{ total|e }}</strong>{% endif %} vuelve a quedar pendiente:
   acude a Caja (Recursos Financieros) con tu número de control; no necesitas cita.

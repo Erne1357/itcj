@@ -287,6 +287,9 @@
                     {% if student_locked and ph.library.status != 'cleared' %}
                     {# Cierre 2026-11-30: Biblioteca y Caja ya no liberan ni cobran. #}
                     <p class="tt-prose mb-0 mt-2" data-tt-library-closed>La convocatoria ya finalizó: tu Constancia de no adeudo queda como está hasta la siguiente convocatoria.</p>
+                    {% if ph.library.observation %}
+                    <p class="tt-prose mb-0 mt-2">{{ ph.library.observation }}</p>
+                    {% endif %}
                     {% elif ph.library.status in ('missing', 'pending') %}
                     <p class="tt-prose mb-0 mt-2">El Centro de Información está revisando tu adeudo.</p>
                     {% elif ph.library.status == 'awaiting_payment' %}
