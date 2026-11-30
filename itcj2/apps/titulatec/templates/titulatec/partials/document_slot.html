@@ -45,12 +45,14 @@
       </button>
 {% endif %}    </div>
 
-    {% if doc.review_status == 'rejected' and not readonly %}
-    {# Rechazado: muestra el motivo y permite re-subir el corregido directamente (sin borrar). #}
+    {% if doc.review_status == 'rejected' and (not readonly or student_locked) %}
+    {# Rechazado: muestra el motivo y permite re-subir el corregido directamente (sin borrar).
+       Convocatoria cerrada: el motivo se sigue viendo, la subida no. #}
     <div class="mt-2 p-2" style="background:var(--tt-danger-soft);border-radius:8px">
       <div class="tt-kicker" style="color:var(--tt-danger)"><i class="bi bi-exclamation-triangle me-1"></i>{{ 'Servicios Escolares pidió reemplazarlo' if replace_mode else 'Necesita corrección' }}</div>
       {% if doc.review_note %}<div style="font-size:.8rem;color:#991B1B;margin-top:2px">{{ doc.review_note }}</div>{% endif %}
     </div>
+    {% if not readonly %}
     <form class="tt-dropzone mt-2" hx-post="{{ upload_url }}" hx-encoding="multipart/form-data"
           hx-trigger="change from:#file-{{ dtype.code }}"
           hx-target="#slot-{{ dtype.code }}" hx-swap="outerHTML" hx-disabled-elt="find input">
@@ -62,6 +64,7 @@
              onclick="event.stopPropagation()">
       <label for="file-{{ dtype.code }}" class="stretched-link" style="cursor:pointer"></label>
     </form>
+    {% endif %}
     {% elif replace_mode and not readonly and doc.review_status == 'pending' %}
     {# Reemplazo ya subido y por aprobar: se puede cambiar el archivo mientras no lo aprueben. #}
     <div class="mt-2 p-2" style="background:var(--tt-accent-soft, var(--tt-line-soft));border-radius:8px">

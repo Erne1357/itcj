@@ -1548,6 +1548,11 @@ def formato_b(
     from itcj2.apps.titulatec.services.document_service import DocumentService
     from itcj2.apps.titulatec.services.format_b_service import FormatBService
 
+    # Convocatoria cerrada: nada que llenar, y `get_or_create` escribiría.
+    if getattr(request.state, "tt_student_locked", False):
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(_DASHBOARD_URL, status_code=302)
+
     db = SessionLocal()
     try:
         process = DocumentService.get_active_process(db, int(user["sub"]))

@@ -145,6 +145,47 @@ def test_get_documentos_sin_candado_sin_aviso(esc, client_as):  # noqa: F811
     assert 'hx-post="/titulatec/student/documents/' in resp.text
 
 
+def test_documentos_con_candado_sin_borrar_pero_con_el_motivo_del_rechazo(
+        esc, client_as, make_document, cerrar_convocatorias):  # noqa: F811
+    """Ver es consultar: el motivo del rechazo sigue; borrar y re-subir, no."""
+    student, proc = esc()
+    make_document(proc, type_code="birth_certificate", review_status="pending")
+    doc = make_document(proc, type_code="curp", review_status="rejected")
+    doc.review_note = "Ilegible, escanéala de nuevo"
+    cli = client_as(student)
+    assert 'hx-delete="' in cli.get(DOCS).text            # discriminador
+
+    cerrar_convocatorias()
+    html = cli.get(DOCS).text
+
+    assert 'hx-delete="' not in html
+    assert 'hx-post="/titulatec/student/documents/' not in html
+    assert "Ilegible, escanéala de nuevo" in html
+
+
+def test_formato_b_con_candado_vuelve_al_tablero(
+        db_session, seed_phase_defs, make_student, make_process, client_as,
+        cerrar_convocatorias):
+    """Nada que llenar, y el GET no debe crear la fila del Formato B.
+
+    Tablero SIN `?fase=`: esa es la redirección de la guarda de fase/corte, así
+    que la igualdad exacta prueba que cortó el candado y no la otra guarda.
+    """
+    from itcj2.apps.titulatec.models import FormatB
+
+    seed_phase_defs()
+    student = make_student(perm_codes=("titulatec.dashboard.student",
+                                       "titulatec.format_b.page.fill"))
+    proc = make_process(student, current_phase=3)
+    cerrar_convocatorias()
+
+    resp = client_as(student).get("/titulatec/student/formato-b", follow_redirects=False)
+
+    assert resp.status_code == 302
+    assert resp.headers["location"] == "/titulatec/student/dashboard"
+    assert db_session.query(FormatB).filter_by(process_id=proc.id).count() == 0
+
+
 def test_cita_con_candado_sin_selector_de_horas(escena, client_as, cerrar_convocatorias):  # noqa: F811
     cli = client_as(escena["alumno"])
     assert f'hx-post="{AGENDAR}"' in cli.get(CITA).text     # discriminador
