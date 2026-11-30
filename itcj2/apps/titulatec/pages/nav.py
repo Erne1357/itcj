@@ -230,8 +230,13 @@ def render_titulatec(
         "sv": sv,
         "sv_core": sv_core,
         "current_route": request.url.path,
+        # Candado del cierre: solo lo pone la clase de ruta de `pages/student.py`.
+        "student_locked": getattr(request.state, "tt_student_locked", False),
         **(context or {}),
     }
+    if ctx["student_locked"]:
+        from itcj2.apps.titulatec.services.cohort_service import CohortService
+        ctx.setdefault("STUDENT_CLOSED_MSG", CohortService.STUDENT_CLOSED_MSG)
     # `admin_nav` es un CALLABLE perezoso, no una lista: el menú cuesta (permisos
     # efectivos del usuario) y solo lo pinta `admin/base_admin.html`, que lo
     # invoca. Jinja evalúa un callable del contexto únicamente donde la plantilla

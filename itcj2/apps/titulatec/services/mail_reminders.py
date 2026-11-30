@@ -337,9 +337,15 @@ class MailReminders:
         from itcj2.apps.titulatec.models import (
             Document, DocumentType, ProcessEvent, ProcessPhase, TitulationProcess,
         )
+        from itcj2.apps.titulatec.services.cohort_service import CohortService
         from itcj2.apps.titulatec.services.document_service import DocumentService
         from itcj2.apps.titulatec.services.phase_service import PhaseService
         from itcj2.apps.titulatec.services.student_mail import MailSettings
+
+        # Convocatoria cerrada: el alumno ya no puede subir; pedírselo es mentirle.
+        # Reloj real, no `now`: es el mismo candado que ve la ruta de subida ahora.
+        if not CohortService.student_writes_open(db):
+            return 0
 
         if MailSettings.max_reminders() <= 0:
             return 0

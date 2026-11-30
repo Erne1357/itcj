@@ -34,7 +34,9 @@
         {% endif %}
       </div>
       {% endfor %}
-      {% if _por_subir %}
+      {% if _por_subir and student_locked %}
+      {# Convocatoria cerrada: no hay subida; el aviso del layout explica. #}
+      {% elif _por_subir %}
       <a class="btn btn-sm tt-btn-ink mt-1" href="/titulatec/student/documents">
         <i class="bi bi-upload me-1" aria-hidden="true"></i>Subir reemplazo
       </a>

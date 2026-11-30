@@ -666,6 +666,18 @@ def test_proceso_en_pausa_o_revocado_no(db_session, con_cita, en_documentos, en_
         assert _avisos(db_session, proc.student_id) == []
 
 
+def test_convocatoria_cerrada_no_pide_subir_documentos(db_session, en_documentos, en_caja,
+                                                       cerrar_convocatorias):
+    """Cierre 2026-11-29: el alumno ya no puede subir (`student_writes_open`),
+    así que el de documentos calla; el de Caja (presencial) sigue."""
+    proc = en_documentos()
+    en_caja()
+    cerrar_convocatorias()
+
+    assert _barrer(db_session) == _conteo(library=1)
+    assert _filas(db_session, proc.id) == []
+
+
 def test_apagado_no_toca_nada(db_session, con_cita, en_documentos, en_cotejo, en_caja,
                               monkeypatch):
     """`TITULATEC_EMAIL_ENABLED = false`: termina sin tocar la BD (spec C2, §9.5)."""

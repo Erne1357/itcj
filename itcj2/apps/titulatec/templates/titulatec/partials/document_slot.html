@@ -19,6 +19,8 @@
                pasa: ya pinta ese aviso una sola vez, aparte, con `status`.)
    =========================================================================== #}
 {% from "titulatec/_macros.html" import doc_pill_alumno %}{# `readonly` / `replace_mode` (2026-10-15, reemplazo en cotejo): `replace_mode` = sin borrar y con textos de reemplazo; `readonly` = además sin zona de subida (documento sin reemplazo abierto). Ausentes/False = el slot de la fase 1 de siempre. #}
+{# Convocatoria cerrada (`student_locked`): el slot queda de solo lectura. #}
+{% set readonly = readonly or student_locked %}
 <div class="tt-doc-slot mb-3" id="slot-{{ dtype.code }}">
   <div class="d-flex align-items-center justify-content-between mb-1">
     <label class="tt-label mb-0">{{ dtype.name }}</label>
@@ -43,12 +45,14 @@
       </button>
 {% endif %}    </div>
 
-    {% if doc.review_status == 'rejected' and not readonly %}
-    {# Rechazado: muestra el motivo y permite re-subir el corregido directamente (sin borrar). #}
+    {% if doc.review_status == 'rejected' and (not readonly or student_locked) %}
+    {# Rechazado: muestra el motivo y permite re-subir el corregido directamente (sin borrar).
+       Convocatoria cerrada: el motivo se sigue viendo, la subida no. #}
     <div class="mt-2 p-2" style="background:var(--tt-danger-soft);border-radius:8px">
       <div class="tt-kicker" style="color:var(--tt-danger)"><i class="bi bi-exclamation-triangle me-1"></i>{{ 'Servicios Escolares pidió reemplazarlo' if replace_mode else 'Necesita corrección' }}</div>
       {% if doc.review_note %}<div style="font-size:.8rem;color:#991B1B;margin-top:2px">{{ doc.review_note }}</div>{% endif %}
     </div>
+    {% if not readonly %}
     <form class="tt-dropzone mt-2" hx-post="{{ upload_url }}" hx-encoding="multipart/form-data"
           hx-trigger="change from:#file-{{ dtype.code }}"
           hx-target="#slot-{{ dtype.code }}" hx-swap="outerHTML" hx-disabled-elt="find input">
@@ -60,6 +64,7 @@
              onclick="event.stopPropagation()">
       <label for="file-{{ dtype.code }}" class="stretched-link" style="cursor:pointer"></label>
     </form>
+    {% endif %}
     {% elif replace_mode and not readonly and doc.review_status == 'pending' %}
     {# Reemplazo ya subido y por aprobar: se puede cambiar el archivo mientras no lo aprueben. #}
     <div class="mt-2 p-2" style="background:var(--tt-accent-soft, var(--tt-line-soft));border-radius:8px">

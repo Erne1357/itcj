@@ -69,6 +69,33 @@ def _al_minuto(now: datetime) -> datetime:
 
 class CohortService:
 
+    # Copy del candado del alumno (`student_writes_open`): aviso de pantalla y
+    # `X-Tt-Error` de las rutas del alumno dicen lo mismo.
+    STUDENT_CLOSED_MSG = ("La convocatoria ya finalizó. Mantente al pendiente el "
+                          "próximo semestre para la siguiente convocatoria.")
+
+    @staticmethod
+    def student_writes_open(db: Session, *, now: datetime | None = None) -> bool:
+        """¿Puede el egresado hacer cambios (subir, agendar, cancelar…) ahora?
+
+        Sí mientras ALGUNA convocatoria esté en su ventana (mismo predicado que el
+        formulario público, al minuto). Pasado el cierre el alumno queda en solo
+        consulta; el personal no pasa por aquí y sigue con todo (`on_hold`, que
+        sí frena al personal, solo llega con `status='closed'`).
+
+        Global y no por la convocatoria del proceso, a propósito: un proceso
+        reanudado conserva su `cohort_id` viejo (`set_window`), así que al abrir
+        la siguiente debe desbloquearse con todos.
+
+        shortcut: candado provisional del cierre 2026-11-27; el arranque de la
+        siguiente convocatoria (qué se recicla) está pendiente de diseño.
+        """
+        from itcj2.apps.titulatec.models import Cohort
+
+        ahora = now or db_now()
+        return any(CohortService.is_public_enrollment_open(c, now=ahora)
+                   for c in db.query(Cohort).filter(Cohort.status == "open").all())
+
     @staticmethod
     def is_public_enrollment_open(cohort, *, now: datetime | None = None) -> bool:
         """`status='open'` y `opens_at <= now <= closes_at`, AL MINUTO.

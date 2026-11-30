@@ -110,7 +110,10 @@
   </div>
 </details>
 
-{% if agenda.modo and agenda.dias %}
+{# Convocatoria cerrada (`student_locked`): sin selector ni la frase de por qué
+   no puede agendar -el aviso del layout ya lo explica-. #}
+{% if student_locked %}
+{% elif agenda.modo and agenda.dias %}
   {% include "titulatec/partials/student/_cita_agendar.html" %}
 {% elif fase_rechazada and appt and agenda.can_book and not agenda.dias %}
   {# La fase 02 quedó con observaciones y el alumno YA puede volver a agendar
@@ -130,7 +133,7 @@
   </div>
 {% endif %}
 
-{% if agenda.message %}
+{% if agenda.message and not student_locked %}
   {# Cara 4. Nunca un botón deshabilitado y mudo: la frase sale de
      `SelfBookingService.message_for`, la misma que usa el error de `book`. #}
   <div class="tt-card tt-card--accent mt-3 tt-anim-in">
