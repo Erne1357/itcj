@@ -78,6 +78,7 @@ termina invocando el [motor de avance de fase](engine_approve_advance_phase.md))
   de fase 1 (3 o 7), el formulario de encuesta y la píldora «Posgrado».
 - [Motor de avance de fase: aprobar / rechazar](engine_approve_advance_phase.md) 🤖 — invocado por casi todos.
 - [Guarda de fase del alumno: solo la fase en curso se ejecuta](engine_student_phase_lock.md) 👤🤖 — gemela de la anterior: siguientes = informativas, anteriores = inmutables.
+- [Cierre de convocatoria: el alumno queda en solo consulta](engine_student_cohort_closed_lock.md) 👤🤖 — provisional (2026-11-29): candado por fecha de cierre; el personal sigue igual.
 - [Alcance por carrera + asignación delegada de encargados](engine_officer_scope.md) 🏛️ — `officer_programs` acota bandeja/kanban/citas; el jefe da de alta encargados.
 - [Bandeja administrativa de procesos](xcut_admin_process_inbox.md) 🏛️🎓 ⤵ scope — tabla y kanban del mismo dataset, `idle_days` y filtro de atorados; la lista exige `process.page.list` (guarda propia desde 2026-10-07).
 - [Expediente del alumno](xcut_admin_process_expediente.md) 🏛️🎓 ⤵ scope — acordeón de las 9 fases con el historial de cada una; documentos de solo lectura, mover de fase en modal, y el `?from=` que devuelve a la pestaña de origen con sus filtros (Liberados incluida; sin `from`, el regreso depende de lo que el actor puede abrir). Desde 2026-10-07: enlaces a otras pestañas solo si el actor puede abrirlas, y vista **resumida** para el Departamento de Titulación (`process.page.summary`: cabecera + fases previas al corte, sin desglose ni acciones).

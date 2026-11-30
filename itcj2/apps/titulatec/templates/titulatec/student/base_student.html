@@ -92,6 +92,15 @@
        bloque `student_page`; sin él el test no tiene a qué anclarse. #}
     <main class="tt-canvas" data-tt-page="{% block student_page %}{% endblock %}">
       <div class="tt-canvas-inner">
+        {% if student_locked %}
+        {# Cierre de convocatoria: solo consulta (`CohortService.student_writes_open`). #}
+        <div class="tt-card tt-card--accent mb-3" role="status" id="tt-cohort-closed">
+          <div class="tt-cita-why">
+            <i class="bi bi-calendar-x" aria-hidden="true"></i>
+            <p class="mb-0">{{ STUDENT_CLOSED_MSG }}</p>
+          </div>
+        </div>
+        {% endif %}
         {% block student_body %}{% endblock %}
       </div>
     </main>

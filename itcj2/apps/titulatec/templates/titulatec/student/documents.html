@@ -38,7 +38,8 @@
         {% endwith %}
       {% endfor %}
 
-      {% if status %}{% include "titulatec/partials/student/_docs_status.html" %}{% endif %}
+      {# Convocatoria cerrada: sin «sube/corrige»; las píldoras ya dicen el estado. #}
+      {% if status and not student_locked %}{% include "titulatec/partials/student/_docs_status.html" %}{% endif %}
     {% endif %}
   </div>
 {% endblock %}

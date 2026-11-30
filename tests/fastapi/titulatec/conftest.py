@@ -1027,6 +1027,28 @@ def make_cohort(db_session, make_period):
 
 
 @pytest.fixture()
+def cerrar_convocatorias(db_session):
+    """Llamable: deja TODA convocatoria de la base fuera de su ventana (cerró
+    ayer). Llamarlo DESPUÉS de crear procesos: `make_process` abre la suya.
+
+    Toca todas, no solo las del test: en la base de dev vive la convocatoria
+    real y, abierta, enmascararía el candado (`student_writes_open` es global).
+    La transacción del test lo deshace.
+    """
+    from itcj2.apps.titulatec.models import Cohort
+    from itcj2.core.utils.timezone import db_now
+
+    def _cerrar():
+        ayer = db_now() - timedelta(days=1)
+        db_session.query(Cohort).update(
+            {Cohort.opens_at: ayer - timedelta(days=30), Cohort.closes_at: ayer},
+            synchronize_session="fetch")
+        db_session.flush()
+
+    return _cerrar
+
+
+@pytest.fixture()
 def make_review_day(db_session):
     """Dia habilitado para cotejo en una convocatoria (UNIQUE cohort+date)."""
     from itcj2.apps.titulatec.models import CohortReviewDay

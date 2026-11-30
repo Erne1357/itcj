@@ -5,13 +5,55 @@ import time
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
+from fastapi.routing import APIRoute
 
 from itcj2.dependencies import require_page_app
 from itcj2.apps.titulatec.pages.nav import render_titulatec
 
 logger = logging.getLogger("itcj2.apps.titulatec.pages.student")
 
-router = APIRouter(prefix="/student", tags=["titulatec-pages-student"])
+_SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+def _student_locked() -> bool:
+    """True si ninguna convocatoria está en su ventana (`student_writes_open`)."""
+    from itcj2.database import SessionLocal
+    from itcj2.apps.titulatec.services.cohort_service import CohortService
+
+    db = SessionLocal()
+    try:
+        return not CohortService.student_writes_open(db)
+    finally:
+        db.close()
+
+
+class _ClosedCohortRoute(APIRoute):
+    """Candado del cierre de convocatoria para TODA ruta de este router.
+
+    Una vez por petición deja `request.state.tt_student_locked` (lo lee
+    `render_titulatec`: aviso y controles ocultos) y, con el candado puesto,
+    corta todo método que no sea de lectura con 400 + `X-Tt-Error` antes de la
+    ruta. En la clase de ruta y no en cada ruta: una ruta nueva del alumno
+    queda cubierta sin acordarse de nada (`test_cierre_solo_consulta.py`).
+    """
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def _handler(request: Request):
+            locked = await run_in_threadpool(_student_locked)
+            request.state.tt_student_locked = locked
+            if locked and request.method not in _SAFE_METHODS:
+                from itcj2.apps.titulatec.services.cohort_service import CohortService
+                return Response(status_code=400, headers={
+                    "X-Tt-Error": _hdr(CohortService.STUDENT_CLOSED_MSG)})
+            return await handler(request)
+
+        return _handler
+
+
+router = APIRouter(prefix="/student", tags=["titulatec-pages-student"],
+                   route_class=_ClosedCohortRoute)
 
 # --- Contenido del acordeón de fase (alumno) -------------------------------
 # Una entrada por código de fase (titulatec_phase_definitions.code):

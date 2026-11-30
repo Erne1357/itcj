@@ -19,6 +19,8 @@
                pasa: ya pinta ese aviso una sola vez, aparte, con `status`.)
    =========================================================================== #}
 {% from "titulatec/_macros.html" import doc_pill_alumno %}{# `readonly` / `replace_mode` (2026-10-15, reemplazo en cotejo): `replace_mode` = sin borrar y con textos de reemplazo; `readonly` = además sin zona de subida (documento sin reemplazo abierto). Ausentes/False = el slot de la fase 1 de siempre. #}
+{# Convocatoria cerrada (`student_locked`): el slot queda de solo lectura. #}
+{% set readonly = readonly or student_locked %}
 <div class="tt-doc-slot mb-3" id="slot-{{ dtype.code }}">
   <div class="d-flex align-items-center justify-content-between mb-1">
     <label class="tt-label mb-0">{{ dtype.name }}</label>
