@@ -75,7 +75,9 @@ TRANSACCIONES Y LECTURAS
 In-app desde Celery: `notify_student` hace flush y no hay loop para el push de
 Socket.IO, así que el aviso aparece al recargar. Es lo esperado.
 
-`TITULATEC_EMAIL_ENABLED = false` → `{"disabled": True}` sin tocar la BD. El
+`TITULATEC_EMAIL_ENABLED = false` → `{"disabled": True}` sin tocar la BD.
+Convocatoria cerrada (`CohortService.student_writes_open`, cierre 2026-11-30)
+→ `{"closed": True}`: el alumno ya no puede hacer nada de lo que se le recuerda. El
 reloj es `now`: por omisión `db_now()`, la hora local naive que escribe
 `NOW()` en Postgres (con ella nacen `created_at` y los eventos).
 """
@@ -268,11 +270,17 @@ class MailReminders:
     def run(db: Session, *, now: datetime | None = None) -> dict:
         """Una corrida: `{"disabled": True}` con el correo apagado; si no,
         cuántos recordatorios NUEVOS encoló de cada tipo:
-        `{"appt": n, "docs": n, "survey": n, "library": n}`."""
+        `{"appt": n, "docs": n, "survey": n, "library": n}`; `{"closed": True}`
+        con la convocatoria cerrada (sin escribir nada)."""
+        from itcj2.apps.titulatec.services.cohort_service import CohortService
         from itcj2.apps.titulatec.services.student_mail import MailSettings
 
         if not MailSettings.enabled():
             return {"disabled": True}
+        # Convocatoria cerrada (2026-11-30): el alumno ya no puede subir, agendar
+        # ni pagar; ningún recordatorio. Reloj real, no `now`: es el candado de hoy.
+        if not CohortService.student_writes_open(db):
+            return {"closed": True}
         now = now or db_now()
         out = {}
         for clave, barrido in (("appt", MailReminders._citas),
@@ -337,15 +345,9 @@ class MailReminders:
         from itcj2.apps.titulatec.models import (
             Document, DocumentType, ProcessEvent, ProcessPhase, TitulationProcess,
         )
-        from itcj2.apps.titulatec.services.cohort_service import CohortService
         from itcj2.apps.titulatec.services.document_service import DocumentService
         from itcj2.apps.titulatec.services.phase_service import PhaseService
         from itcj2.apps.titulatec.services.student_mail import MailSettings
-
-        # Convocatoria cerrada: el alumno ya no puede subir; pedírselo es mentirle.
-        # Reloj real, no `now`: es el mismo candado que ve la ruta de subida ahora.
-        if not CohortService.student_writes_open(db):
-            return 0
 
         if MailSettings.max_reminders() <= 0:
             return 0
