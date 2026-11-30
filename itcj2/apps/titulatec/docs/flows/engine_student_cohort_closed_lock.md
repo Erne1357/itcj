@@ -27,7 +27,8 @@
 | `pages/student.py` · `_ClosedCohortRoute` (clase de ruta del router) | Toda petición: deja `request.state.tt_student_locked`. Método no seguro (POST/DELETE/…): **400 + `X-Tt-Error`** con `CohortService.STUDENT_CLOSED_MSG`, antes de la ruta. Cubre las rutas nuevas del router sin tocarlas. |
 | `pages/nav.py` · `render_titulatec` | Expone `student_locked` (y `STUDENT_CLOSED_MSG`) a toda plantilla. |
 | `student/base_student.html` | Aviso fijo arriba: «La convocatoria ya finalizó. Mantente al pendiente el próximo semestre para la siguiente convocatoria.» |
-| `partials/document_slot.html` | Slot en `readonly`: sin subir, sin borrar. |
+| `partials/document_slot.html` | Slot en `readonly`: sin subir, sin borrar; el motivo de un rechazo se sigue viendo. |
+| `pages/student.py` · `formato_b` (GET) | 302 al tablero (sin `?fase=`) antes de `get_or_create`, que escribiría la fila. |
 | `student/documents.html` | Sin el aviso de estado al pie («sube/corrige»). |
 | `partials/cita_card.html` | Sin confirmar, pedir cambio ni cancelar; sin cita: «Sin cita de cotejo» en vez de «Te toca agendar». |
 | `partials/student/_cita_panel.html` | Sin selector de horas ni la frase de por qué no puede agendar. |
