@@ -197,6 +197,8 @@ def _body_ctx(db, *, tab, q, dia, page, per_page: int = PAGE_SIZE):
         "dia": dia_sel.isoformat(), "rows": rows, "pg": pagina,
         "day_cut": day_cut, "por_cobrar_count": por_cobrar_count,
         "searching": q_clean is not None, "format_amount": format_amount,
+        # Cierre 2026-11-30: sin «Registrar pago»; «Revertir…» sigue.
+        "cohort_closed": not LibraryClearanceService.cohort_open(db),
     }
 
 

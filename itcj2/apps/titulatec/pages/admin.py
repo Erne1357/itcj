@@ -1806,6 +1806,7 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
     can_revoke = False
     can_reactivate = False
     can_register_prior = False
+    prior_open = False
     can_request_replacement = False
     # Pestañas que el actor puede abrir (spec 2026-10-07 §1.2): decide qué
     # enlaces a otras pestañas se pintan y a dónde regresa «Regresar» sin
@@ -1839,6 +1840,11 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
         # (`titulatec.library_clearance.api.prior`, ya otorgado por el DML).
         can_register_prior = ("titulatec.library_clearance.api.prior" in _user_perms
                               and proc.status != "cancelled")
+        if can_register_prior:
+            from itcj2.apps.titulatec.services.library_clearance_service import (
+                LibraryClearanceService as _Biblioteca,
+            )
+            prior_open = _Biblioteca.cohort_open(db)
         # «Pedir reemplazo» (spec 2026-10-15 §7.1): permiso propio Y la regla de
         # fase de `DocumentService.request_replacement` (lo que niega con 400):
         # un botón que contesta 400 es peor que no estar.
@@ -1950,6 +1956,9 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
         "survey": survey,
         "library": library,
         "can_register_prior": can_register_prior,
+        # «Constancia previa…» solo con la convocatoria abierta (cierre
+        # 2026-11-30); «Deshacer» es reversa y sigue con `can_register_prior`.
+        "prior_open": prior_open,
         "can_request_replacement": can_request_replacement,
         "format_amount": format_amount,
         "correos": correos,

@@ -279,7 +279,7 @@
                 {%- endif %}
                 <br>{{ certificate_cell(detail.library.certificate, prior=(detail.library.via == 'prior'), legacy=(detail.library.via == 'legacy'), revoked=(detail.process.status == 'cancelled')) }}
               </div>
-              {% if detail.can_register_prior and detail.library.status in ('missing', 'pending', 'awaiting_payment') %}
+              {% if detail.prior_open and detail.library.status in ('missing', 'pending', 'awaiting_payment') %}
               <form class="d-flex flex-wrap gap-1 mt-1" {{ appt_action(BASE ~ '/no-adeudo-previo' ~ QZ) }}
                     hx-confirm="Constancia previa|¿Registrar que {{ detail.student.name }} ya pagó y trae su constancia de no adeudo? Queda liberado sin pasar por Caja."
                     data-tt-confirm-ok="Registrar">

@@ -1247,6 +1247,29 @@ def test_la_reversion_sale_si_el_egresado_recibio_el_liberado(db_session, con_bi
     assert isinstance(c, Composed), c
     assert c.template == "library_reverted.html"
     assert c.context["to_status"] == hacia
+    assert c.context["closed"] is False
+
+
+@pytest.mark.parametrize("hacia, via", _HACIA_Y_VIA)
+def test_la_reversion_con_la_convocatoria_cerrada_no_manda_a_caja_ni_a_biblioteca(
+        db_session, con_biblioteca, cerrar_convocatorias, hacia, via):
+    """Cierre 2026-11-30: la reversión sale (es real), pero ni Caja cobra ni
+    Biblioteca revisa: «acude a Caja» o «volverá a revisar» serían falsos."""
+    from itcj2.apps.titulatec.services.mail_compose import Composed
+    from itcj2.apps.titulatec.services.student_mail import StudentMail
+
+    proc = con_biblioteca(biblioteca=hacia)
+    _liberado_que_salio(db_session, proc, via=via)
+    StudentMail.library_reverted(db_session, proc, reason="Motivo", to_status=hacia)
+    cerrar_convocatorias()
+
+    c = _componer(db_session, proc)
+
+    assert isinstance(c, Composed), c
+    assert c.context["closed"] is True
+    html = _html(c)
+    assert "La convocatoria ya finalizó" in html
+    assert "acude a Caja" not in html and "volverá a revisar" not in html
 
 
 @pytest.mark.parametrize("hacia, via", _HACIA_Y_VIA)

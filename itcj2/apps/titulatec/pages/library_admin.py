@@ -140,6 +140,8 @@ def _body_ctx(db, *, status, q, page, per_page: int = PAGE_SIZE):
         "tabs": _TABS, "status": tab, "counts": counts, "rows": pagina.items,
         "q": q_clean or "", "page": pagina.page, "pg": pagina,
         "missing_donation": missing_donation, "format_amount": format_amount,
+        # Cierre 2026-11-30: sin acciones que liberen; las reversas siguen.
+        "cohort_closed": not LibraryClearanceService.cohort_open(db),
     }
 
 

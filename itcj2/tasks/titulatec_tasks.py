@@ -240,8 +240,8 @@ def email_dispatch(self, task_run_id: int | None = None) -> dict:
 def email_reminders(self, task_run_id: int | None = None) -> dict:
     """Barrido diario de recordatorios (`MailReminders.run`, con su reloj
     `db_now()`). Devuelve `{"appt", "docs", "survey", "library"}`
-    —recordatorios nuevos de cada tipo— o `{"disabled": True}` con el correo
-    apagado."""
+    —recordatorios nuevos de cada tipo—, `{"disabled": True}` con el correo
+    apagado o `{"closed": True}` con la convocatoria cerrada."""
     from itcj2.apps.titulatec.services.audit_context import audit_context
     from itcj2.apps.titulatec.services.mail_reminders import MailReminders
     from itcj2.database import SessionLocal

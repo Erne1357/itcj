@@ -290,6 +290,11 @@ _STATUS_LABELS = {
 # Rehabilitar (spec 2026-10-05 §3.2).
 _MSG_OBSERVADO = ("Está con observaciones de Biblioteca; actívalo primero.")
 
+# Fuera de la ventana de convocatoria (`_assert_cohort_open`).
+MSG_CONVOCATORIA_CERRADA = ("La convocatoria ya finalizó: el no adeudo de biblioteca ya no se "
+                            "registra ni se cobra hasta la siguiente convocatoria. Solo se "
+                            "puede revertir lo ya registrado.")
+
 _CENT = Decimal("0.01")
 
 # Pesos: «800», «800.5», «1,200.50» (comas de miles bien agrupadas). Solo
@@ -735,6 +740,7 @@ class LibraryClearanceService:
         cotejo) no abre trámite: `ValueError`, sin escribir nada.
         """
         clearance = LibraryClearanceService._locked(db, clearance_id)
+        LibraryClearanceService._assert_cohort_open(db)
         plan = LibraryClearanceService._prepare_registration(
             db, clearance, debt_amount=debt_amount, note=note,
             expected_status=expected_status, expected_total=expected_total)
@@ -787,11 +793,15 @@ class LibraryClearanceService:
                         .all())
             aprobadas = LibraryClearanceService._phase2_approved_ids(db, pids)
 
+        cerrada = bool(filas) and not LibraryClearanceService.cohort_open(db)
         planes, omitidos = [], []
         for cid in ids:
             clearance = por_id.get(cid)
             if clearance is None:
                 omitidos.append((cid, f"No existe el registro de la Constancia de no adeudo {cid}."))
+                continue
+            if cerrada:
+                omitidos.append((cid, MSG_CONVOCATORIA_CERRADA))
                 continue
             try:
                 plan = LibraryClearanceService._prepare_registration(
@@ -847,6 +857,7 @@ class LibraryClearanceService:
         fila ya cobrada) sigue el `ValueError` normal de abajo.
         """
         clearance = LibraryClearanceService._locked(db, clearance_id)
+        LibraryClearanceService._assert_cohort_open(db)
         process = LibraryClearanceService._admitted_process(db, clearance)
         # Antes que `_check_expected`: los montos de una observada NORMAL
         # siguen en la fila, y aunque coincidan no hay nada que cobrar (spec
@@ -960,6 +971,8 @@ class LibraryClearanceService:
         proceso así (los dos solo aplican sobre procesos abiertos).
         """
         clearance = LibraryClearanceService._locked(db, clearance_id)
+        if by != "import":       # la importada registra un papel ya pagado
+            LibraryClearanceService._assert_cohort_open(db)
         process = LibraryClearanceService._admitted_process(db, clearance)
         LibraryClearanceService._assert_not_observed(clearance)
         if clearance.status not in ("pending", "awaiting_payment"):
@@ -1212,6 +1225,7 @@ class LibraryClearanceService:
         from_kind?, debt/donation/total?}`, aviso `LIBRARY_OBSERVED` y correo
         `library_observed` (con el tipo); UN commit."""
         clearance = LibraryClearanceService._locked(db, clearance_id)
+        LibraryClearanceService._assert_cohort_open(db)
         process = LibraryClearanceService._admitted_process(db, clearance)
         if clearance.status == "cleared":
             raise ValueError("Esta Constancia de no adeudo ya está liberada; primero revierte la "
@@ -1312,6 +1326,7 @@ class LibraryClearanceService:
         to_status}`, aviso `LIBRARY_REENABLED` y correo `library_reenabled`
         (con `to_status`: hacia Caja dice cuánto pagar). UN commit."""
         clearance = LibraryClearanceService._locked(db, clearance_id)
+        LibraryClearanceService._assert_cohort_open(db)
         process = LibraryClearanceService._admitted_process(db, clearance)
         if clearance.status != "observed":
             raise ValueError("Este caso no tiene observaciones de Biblioteca; no hay nada "
@@ -2223,6 +2238,24 @@ class LibraryClearanceService:
         if LibraryClearanceService._phase2_approved(db, process.id):
             raise ValueError("La fase 2 de este egresado ya fue liberada; "
                              "ya no se puede revertir.")
+
+    @staticmethod
+    def cohort_open(db: Session) -> bool:
+        """¿Se puede liberar o cobrar el no adeudo ahora? Cierre 2026-11-30: no
+        fuera de la ventana de convocatoria (`CohortService.student_writes_open`,
+        el mismo candado del alumno). Las reversas no preguntan: corrigen, no
+        liberan. La pintan las bandejas para esconder los botones."""
+        from itcj2.apps.titulatec.services.cohort_service import CohortService
+
+        return CohortService.student_writes_open(db)
+
+    @staticmethod
+    def _assert_cohort_open(db: Session) -> None:
+        """Registrar/Corregir, constancia previa (salvo la importada), Observar,
+        Activar y el pago de Caja: `ValueError` con la convocatoria cerrada.
+        Va DESPUÉS de `_locked` para que un id inexistente siga dando 404."""
+        if not LibraryClearanceService.cohort_open(db):
+            raise ValueError(MSG_CONVOCATORIA_CERRADA)
 
     @staticmethod
     def _assert_not_observed(clearance) -> None:

@@ -799,7 +799,11 @@ def _compose_library_reverted(db: Session, rows: list, process, user) -> Compose
        (invariante 2).
 
     Volver a pasar a Caja después NO lo vuelve obsoleto: el motivo de la
-    reversión sigue siendo la explicación, y el aviso de Caja sale aparte."""
+    reversión sigue siendo la explicación, y el aviso de Caja sale aparte.
+
+    Convocatoria cerrada al componer (`LibraryClearanceService.cohort_open`,
+    cierre 2026-11-30): sale igual -la reversión es real-, pero sin «acude a
+    Caja» ni «Biblioteca volverá a revisar»: ninguno de los dos atiende."""
     from itcj2.apps.titulatec.services.library_clearance_service import (
         LibraryClearanceService, format_amount,
     )
@@ -826,7 +830,8 @@ def _compose_library_reverted(db: Session, rows: list, process, user) -> Compose
         return Obsolete("Biblioteca ya no revisará su caso: ya pasó su cotejo")
     return _correo(user, _ASUNTO_REVERTIDO, "library_reverted.html",
                    _tablero(PhaseService.PHASE_COTEJO),
-                   to_status=hacia, reason=_texto(datos.get("reason")), total=total)
+                   to_status=hacia, reason=_texto(datos.get("reason")), total=total,
+                   closed=not LibraryClearanceService.cohort_open(db))
 
 
 def _compose_library_observed(db: Session, rows: list, process, user) -> Composed | Obsolete:

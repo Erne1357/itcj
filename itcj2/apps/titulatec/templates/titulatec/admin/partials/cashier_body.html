@@ -108,6 +108,14 @@
 {% set mostrando_dia = (not searching) and tab == 'pagados' %}
 <div id="tt-cashier-body" data-tt-view="cashier-body">
 
+  {% if cohort_closed %}
+  <div class="tt-card mb-3" id="tt-cashier-cohort-closed">
+    <span class="tt-kicker"><i class="bi bi-calendar-x me-1"></i>Convocatoria finalizada</span>
+    <p class="mb-0 small">Ya no se registran pagos del no adeudo hasta la siguiente convocatoria.
+       Solo puedes revertir un cobro equivocado.</p>
+  </div>
+  {% endif %}
+
   <form id="tt-cashier-filters" class="d-flex flex-wrap align-items-center gap-2 mb-3" data-tt-q-server="{{ q or '' }}"
         hx-get="/titulatec/admin/caja/body" hx-target="#tt-cashier-body" hx-swap="outerHTML">
     <input type="hidden" name="tab" value="{{ tab }}">
@@ -263,6 +271,8 @@
         <td class="tt-cash-action">
           {% if r.revoked %}
             <span class="small text-body-secondary">Sin acciones en Caja</span>
+          {% elif cohort_closed and (r.status == 'awaiting_payment' or (r.observation_kind == 'with_debt' and not r.held)) %}
+            <span class="small text-body-secondary">Convocatoria finalizada</span>
           {% elif r.status == 'awaiting_payment' or (r.observation_kind == 'with_debt' and not r.held) %}
             {% set retiene = r.observation_kind == 'with_debt' %}
             <form class="d-flex flex-wrap gap-1" hx-post="/titulatec/admin/caja/{{ r.id }}/pagar"

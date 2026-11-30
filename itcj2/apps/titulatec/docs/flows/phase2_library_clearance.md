@@ -808,6 +808,7 @@ Pruebas: `tests/fastapi/titulatec/test_library_actions_ui.py` (estructura del pa
 
 - ⤵ [Constancias por lote](xcut_certificates_batch.md) — numeración, emisión/anulación, PDF.
 - ⤵ [Constancias previas](xcut_prior_clearances.md) — D9, camino `prior`, CLI de importación.
+- ⤵ [Cierre de convocatoria](engine_student_cohort_closed_lock.md) — fuera de la ventana nadie registra, observa, activa ni cobra (`_assert_cohort_open`); las reversas y la previa importada siguen (provisional, 2026-11-30).
 - ⤵ [Cita de cotejo (loop completo)](phase2_appointment_loop.md) — cubo «Liberaciones
   pendientes», `LibraryNotCleared`, ficha de atender.
 - ⤵ [El egresado agenda su propia cita](phase2_student_self_booking.md) — regla 3 de

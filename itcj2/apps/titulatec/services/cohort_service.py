@@ -80,8 +80,11 @@ class CohortService:
 
         Sí mientras ALGUNA convocatoria esté en su ventana (mismo predicado que el
         formulario público, al minuto). Pasado el cierre el alumno queda en solo
-        consulta; el personal no pasa por aquí y sigue con todo (`on_hold`, que
-        sí frena al personal, solo llega con `status='closed'`).
+        consulta. Del personal solo lo consultan Biblioteca y Caja
+        (`LibraryClearanceService.cohort_open`: nadie libera ni cobra el no
+        adeudo; las reversas siguen) y los recordatorios por correo
+        (`MailReminders.run`); el resto sigue con todo (`on_hold`, que sí frena
+        al personal, solo llega con `status='closed'`).
 
         Global y no por la convocatoria del proceso, a propósito: un proceso
         reanudado conserva su `cohort_id` viejo (`set_window`), así que al abrir

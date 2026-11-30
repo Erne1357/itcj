@@ -265,7 +265,7 @@
             {%- endif %}
             <br>{{ certificate_cell(library.certificate, prior=(library.via == 'prior'), legacy=(library.via == 'legacy'), revoked=(process.status == 'cancelled')) }}
           </div>
-          {% if can_register_prior and library.status in ('missing', 'pending', 'awaiting_payment') %}
+          {% if prior_open and library.status in ('missing', 'pending', 'awaiting_payment') %}
           <form class="d-flex flex-wrap align-items-center gap-2 mt-1"
                 hx-post="/titulatec/admin/processes/{{ process.id }}/no-adeudo-previo{{ ('?' ~ zona) if zona }}"
                 hx-target="#exp-shell" hx-swap="morph:outerHTML"
