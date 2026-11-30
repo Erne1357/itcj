@@ -38,6 +38,7 @@
 | `services/library_clearance_service.py` · `_assert_cohort_open` | `ValueError` con `MSG_CONVOCATORIA_CERRADA` (las rutas lo vuelven **400 + `X-Tt-Error`**) en Registrar/Corregir, Constancia previa (Biblioteca, cotejo y expediente), Observar, Activar y Registrar pago. El lote «Sin adeudo» omite cada fila con ese motivo. **Siguen:** Revertir pago, Revertir, Deshacer previa, y la previa IMPORTADA (`by="import"`, dentro de la inscripción). |
 | `admin/partials/library_body.html` · `cashier_body.html` | Aviso «Convocatoria finalizada» (`cohort_closed`); sin botones que liberen ni cobren; las reversas se quedan. |
 | `_appt_attend.html` · `_exp_phase.html` | «Constancia previa…» solo con `prior_open`; «Deshacer» sigue con `can_register_prior`. |
+| `services/mail_compose.py` · `_compose_library_reverted` | El correo de una reversa sale, pero sin «acude a Caja» ni «volverá a revisar» (`closed` en la plantilla `library_reverted.html`). |
 
 ## Qué NO cubre
 
