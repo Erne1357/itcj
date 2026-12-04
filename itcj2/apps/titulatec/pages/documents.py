@@ -2,7 +2,7 @@
 import dataclasses
 import logging
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 
 from itcj2.dependencies import require_page_app
@@ -21,6 +21,8 @@ _REVIEW_PERMS = ["titulatec.document.api.approve", "titulatec.document.api.rejec
 # Vía APARTE del dictamen congelado (spec 2026-10-15-titulatec-reemplazo-cotejo):
 # solo la jefatura de Servicios Escolares pide el reemplazo en la cita de cotejo.
 _REPLACE_PERM = "titulatec.document.api.request_replacement"
+# La jefatura de SE sube un documento de la fase 1 por el egresado (spec 2026-12-03).
+_UPLOAD_PERM = "titulatec.document.api.upload.on_behalf"
 
 
 def _hdr(msg: str) -> str:
@@ -128,7 +130,7 @@ def _doc_states(db, procs):
     docs = {(d.process_id, d.type_code): d for d in db.query(
         Document.process_id, Document.type_code, Document.review_status,
         Document.created_at, Document.mime_type, Document.review_note,
-        Document.replacement_requested_at)
+        Document.replacement_requested_at, Document.uploaded_by_id)
         .filter(Document.process_id.in_(proc_ids),
                 Document.type_code.in_(all_codes)).all()}
 
@@ -184,6 +186,8 @@ def _doc_states(db, procs):
                 "replacement": bool(doc is not None and DocumentService.replacement_open(
                     doc.review_status, doc.replacement_requested_at)),
                 "view_url": f"/titulatec/admin/documents/{p.id}/document/{code}" if doc else None,
+                # Subido por Servicios Escolares en nombre del egresado.
+                "by_staff": bool(doc is not None and doc.uploaded_by_id != p.student_id),
                 # Respaldo del orden FIFO de "Por evaluar" (`_order_pending_by_wait`)
                 # cuando no hay evento en la bitacora. Ningun template lo pinta.
                 "created_at": doc.created_at if doc else None,
@@ -360,10 +364,12 @@ def _body_ctx(db, *, user_id, status_filter, selected_id, q=None, page=1,
     perms = cached_perms(db, user_id, "titulatec") if user_id is not None else set()
     can_review_docs = bool(perms & set(_REVIEW_PERMS))
     can_request_replacement = _REPLACE_PERM in perms
+    can_upload_on_behalf = _UPLOAD_PERM in perms
     ctx = {"rows": [], "page": Page(items=[], total=0, page=1, per_page=per_page),
            "total_pending": 0, "status_filter": status_filter or "", "q": q or "",
            "detail": None, "selected_id": None, "can_review_docs": can_review_docs,
-           "can_request_replacement": can_request_replacement}
+           "can_request_replacement": can_request_replacement,
+           "can_upload_on_behalf": can_upload_on_behalf}
 
     scope = officer_programs(db, user_id)
     TP = TitulationProcess
@@ -561,6 +567,65 @@ def _cuerpo_replacement(process_id, request, user, form):
     # R12: acentuado vía `_hdr` y con su tono (sin `Kind` el toast sale como
     # advertencia, `titulatec-utils.js`), igual que el panel y el expediente.
     resp.headers["X-Tt-Notice"] = _hdr("Se pidió el reemplazo del documento al egresado.")
+    resp.headers["X-Tt-Notice-Kind"] = "success"
+    return resp
+
+
+@router.post("/{process_id}/document/subir", name="titulatec.pages.documents.upload_for_student")
+async def upload_for_student(process_id: int, request: Request,
+                             archivo: UploadFile = File(None),
+                             user: dict = Depends(require_page_app("titulatec", perms=[_UPLOAD_PERM]))):
+    """Sube un documento de la fase 1 por el egresado (spec 2026-12-03): queda
+    aprobado y el egresado recibe el aviso. `type_code` y el estado de la
+    bandeja llegan en el form. Re-pinta la bandeja como `review`."""
+    form = dict(await request.form())
+    raw = await archivo.read() if archivo is not None else b""
+    return await run_in_threadpool(
+        _cuerpo_upload_for_student, process_id=process_id, request=request, user=user,
+        form=form, archivo=archivo, raw=raw)
+
+
+def _cuerpo_upload_for_student(process_id, request, user, form, archivo, raw):
+    """Cuerpo síncrono de `upload_for_student`: corre en el threadpool."""
+    from itcj2.database import SessionLocal
+    from itcj2.apps.titulatec.models import DocumentType
+    from itcj2.apps.titulatec.services.document_service import DocumentService
+    from itcj2.apps.titulatec.services.scope_service import assert_process_in_scope
+    from itcj2.apps.titulatec.utils import storage
+
+    type_code = form.get("type_code") or ""
+    status_filter = form.get("status") or None
+    tab_q, tab_page = form.get("q"), form.get("page")
+    db = SessionLocal()
+    try:
+        proc = assert_process_in_scope(db, int(user["sub"]), process_id)
+        _exigir_bandeja(db, int(user["sub"]))
+        dtype = (db.query(DocumentType).filter_by(code=type_code, is_active=True).first()
+                 if type_code else None)
+        if dtype is None:
+            return Response(status_code=400, headers={"X-Tt-Error": _hdr("Elige un documento válido.")})
+        if not raw:
+            return Response(status_code=400, headers={"X-Tt-Error": _hdr("Elige el archivo a subir.")})
+        try:
+            if dtype.file_kind == "pdf":
+                storage.check_pdf_upload_size(archivo.size)
+            control = DocumentService._storage_keys(db, proc)[1]
+            file_kind = dtype.file_kind
+            # Fin de la transacción de lectura antes de comprimir (lento).
+            db.commit()
+            prepared = storage.prepare_document(
+                raw=raw, original_name=archivo.filename,
+                control_number=control, file_kind=file_kind)
+            DocumentService.upload_on_behalf(
+                db, process_id, type_code, prepared=prepared, actor_id=int(user["sub"]))
+        except (storage.StorageError, ValueError) as exc:
+            return Response(status_code=400, headers={"X-Tt-Error": _hdr(str(exc))})
+        ctx = _body_ctx(db, user_id=int(user["sub"]), status_filter=status_filter,
+                        selected_id=process_id, q=tab_q, page=tab_page)
+    finally:
+        db.close()
+    resp = render_titulatec(request, "titulatec/partials/documents_body.html", ctx)
+    resp.headers["X-Tt-Notice"] = _hdr("Documento subido y aprobado. El egresado ya tiene el aviso.")
     resp.headers["X-Tt-Notice-Kind"] = "success"
     return resp
 

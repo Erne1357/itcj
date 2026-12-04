@@ -1630,8 +1630,9 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
                 db.query(ProcessPhase).filter_by(process_id=process_id).all()}
     # Sin `is_active`: si un tipo se desactiva, el documento ya subido tiene que
     # seguir mostrándose con su nombre y no con el código crudo.
-    tipos = {t.code: t.name for t in db.query(DocumentType)
-             .filter(DocumentType.code.in_(initial_codes)).all()}
+    tipos_db = db.query(DocumentType).filter(DocumentType.code.in_(initial_codes)).all()
+    tipos = {t.code: t.name for t in tipos_db}
+    tipos_kind = {t.code: t.file_kind for t in tipos_db}
     doc_names = {code: tipos.get(code, code) for code in initial_codes}
     docs_db = {d.type_code: d for d in db.query(Document)
                .filter(Document.process_id == process_id,
@@ -1642,6 +1643,8 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
     actor_ids = {e.actor_id for e in eventos if e.actor_id}
     actor_ids |= {ph.reviewed_by_id for ph in fases_db.values() if ph.reviewed_by_id}
     actor_ids |= {d.reviewed_by_id for d in docs_db.values() if d.reviewed_by_id}
+    actor_ids |= {d.uploaded_by_id for d in docs_db.values()
+                  if d.uploaded_by_id and d.uploaded_by_id != proc.student_id}
     actores = ({u.id: u.full_name for u in db.query(User).filter(User.id.in_(actor_ids)).all()}
                if actor_ids else {})
 
@@ -1675,10 +1678,14 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
                 falta = True
         docs.append({
             "type_code": code, "name": doc_names[code],
+            "file_kind": tipos_kind.get(code, "pdf"),
             "doc": ({"original_name": doc.original_name, "review_status": doc.review_status,
                      "size_bytes": doc.size_bytes or 0, "review_note": doc.review_note,
                      "version": doc.version or 1,
                      "reviewed_by": actores.get(doc.reviewed_by_id),
+                     # Subido por Servicios Escolares en nombre del egresado.
+                     "uploaded_by_staff": (actores.get(doc.uploaded_by_id)
+                                           if doc.uploaded_by_id != proc.student_id else None),
                      # Reemplazo abierto en la cita de cotejo (spec 2026-10-15):
                      # lo abre `request_replacement` y lo cierra la aprobación.
                      # EL predicado `replacement_open` (R7: bandera y no
@@ -1808,6 +1815,7 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
     can_register_prior = False
     prior_open = False
     can_request_replacement = False
+    can_upload_on_behalf = False
     # Pestañas que el actor puede abrir (spec 2026-10-07 §1.2): decide qué
     # enlaces a otras pestañas se pintan y a dónde regresa «Regresar» sin
     # `from`. Sin actor, ninguno (fail-closed, como los `can_*`).
@@ -1851,6 +1859,10 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
         can_request_replacement = (
             "titulatec.document.api.request_replacement" in _user_perms
             and replacement_phase_ok)
+        # «Subir por el egresado»: permiso propio y proceso activo (D2).
+        can_upload_on_behalf = (
+            "titulatec.document.api.upload.on_behalf" in _user_perms
+            and proc.status == "active")
 
     # La revocación vigente (motivo, cuándo, quién). Dict plano: se renderiza
     # después del `db.close()` de la ruta.
@@ -1960,6 +1972,7 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
         # 2026-11-30); «Deshacer» es reversa y sigue con `can_register_prior`.
         "prior_open": prior_open,
         "can_request_replacement": can_request_replacement,
+        "can_upload_on_behalf": can_upload_on_behalf,
         "format_amount": format_amount,
         "correos": correos,
     }
@@ -2692,6 +2705,70 @@ def _cuerpo_document_replacement(process_id, type_code, request, user, form):
         resp = _render_detail_body(request, db, process_id, int(user["sub"]))
         resp.headers["X-Tt-Notice"] = _hdr(
             "Se pidió el reemplazo del documento. El egresado ya tiene el aviso.")
+        resp.headers["X-Tt-Notice-Kind"] = "success"
+        return resp
+    finally:
+        db.close()
+
+
+# ===========================================================================
+# Subir un documento de la fase 1 por el egresado (spec 2026-12-03)
+# ===========================================================================
+# La jefatura de SE sube el archivo en nombre del egresado (permiso propio
+# `titulatec.document.api.upload.on_behalf`); queda aprobado y el egresado
+# recibe aviso + correo. La regla es de `DocumentService.upload_on_behalf`.
+
+@router.post("/processes/{process_id}/documents/{type_code}/subir",
+             name="titulatec.pages.admin.document_upload_on_behalf")
+async def document_upload_on_behalf(
+    process_id: int,
+    type_code: str,
+    request: Request,
+    archivo: UploadFile = File(None),
+    user: dict = Depends(require_page_app(
+        "titulatec", perms=["titulatec.document.api.upload.on_behalf"])),
+):
+    """Sube `type_code` por el egresado y devuelve el expediente re-renderizado."""
+    raw = await archivo.read() if archivo is not None else b""
+    return await run_in_threadpool(
+        _cuerpo_document_upload_on_behalf, process_id=process_id, type_code=type_code,
+        request=request, user=user, archivo=archivo, raw=raw)
+
+
+def _cuerpo_document_upload_on_behalf(process_id, type_code, request, user, archivo, raw):
+    """Cuerpo síncrono de `document_upload_on_behalf`: corre en el threadpool."""
+    from itcj2.database import SessionLocal
+    from itcj2.apps.titulatec.models import DocumentType
+    from itcj2.apps.titulatec.services.document_service import DocumentService
+    from itcj2.apps.titulatec.services.scope_service import assert_process_in_scope
+    from itcj2.apps.titulatec.utils import storage
+
+    db = SessionLocal()
+    try:
+        proc = assert_process_in_scope(db, int(user["sub"]), process_id)
+        _exigir_vista_completa(db, int(user["sub"]))
+        dtype = db.query(DocumentType).filter_by(code=type_code, is_active=True).first()
+        if dtype is None:
+            return Response(status_code=400, headers={"X-Tt-Error": _hdr("Documento no válido.")})
+        if not raw:
+            return Response(status_code=400, headers={"X-Tt-Error": _hdr("Elige el archivo a subir.")})
+        try:
+            if dtype.file_kind == "pdf":
+                storage.check_pdf_upload_size(archivo.size)
+            control = DocumentService._storage_keys(db, proc)[1]
+            file_kind = dtype.file_kind
+            # Fin de la transacción de lectura antes de comprimir (lento).
+            db.commit()
+            prepared = storage.prepare_document(
+                raw=raw, original_name=archivo.filename,
+                control_number=control, file_kind=file_kind)
+            DocumentService.upload_on_behalf(
+                db, process_id, type_code, prepared=prepared, actor_id=int(user["sub"]))
+        except (storage.StorageError, ValueError) as exc:
+            return Response(status_code=400, headers={"X-Tt-Error": _hdr(str(exc))})
+        resp = _render_detail_body(request, db, process_id, int(user["sub"]))
+        resp.headers["X-Tt-Notice"] = _hdr(
+            "Documento subido y aprobado. El egresado ya tiene el aviso.")
         resp.headers["X-Tt-Notice-Kind"] = "success"
         return resp
     finally:

@@ -538,7 +538,7 @@ def _initial_docs_set_guard(db, process, dtype) -> Response | None:
 
 def _slot_ctx(dtype, doc, *, error: str | None = None, sent_at=None,
               readonly: bool = False, replace_mode: bool = False,
-              excused: bool = False) -> dict:
+              excused: bool = False, student_id: int | None = None) -> dict:
     """Contexto autónomo de un slot de documento para el parcial.
 
     `hint` es la ayuda de la casilla; la de PDF sale de la config
@@ -576,6 +576,8 @@ def _slot_ctx(dtype, doc, *, error: str | None = None, sent_at=None,
             "size_bytes": doc.size_bytes or 0,
             "version": doc.version,
         } if doc else None),
+        # Subido por Servicios Escolares en nombre del egresado (spec 2026-12-03).
+        "by_staff": bool(doc and student_id is not None and doc.uploaded_by_id != student_id),
         "sent_label": (f"Enviado el {dia_mes_hora(sent_at)}" if (doc and sent_at) else None),
         "upload_url": f"/titulatec/student/documents/{dtype.code}",
         "delete_url": f"/titulatec/student/documents/{dtype.code}",
@@ -1298,7 +1300,8 @@ def documents(
                 slot = _slot_ctx(dtype, doc, sent_at=sent_at,
                                  readonly=(replace_mode and code not in abiertos),
                                  replace_mode=replace_mode,
-                                 excused=(doc is None and code in dispensados))
+                                 excused=(doc is None and code in dispensados),
+                                 student_id=process.student_id)
                 slot["doc_hint"] = DocumentService.INITIAL_DOC_HINTS.get(code)
                 slots.append(slot)
             status_ctx = (_docs_status_ctx(db, process, mode="replacement")
@@ -1472,7 +1475,8 @@ def _cuerpo_document_upload(type_code, request, archivo, user, raw=None):
         # (error: no se escribio ProcessEvent nuevo) sale del mismo lote.
         sent_map = DocumentService.last_uploads(db, [process.id], codes=[type_code])
         sent_at = sent_map.get((process.id, type_code)) or (doc.created_at if doc else None)
-        ctx = _slot_ctx(dtype, doc, error=error, sent_at=sent_at, replace_mode=replace_mode)
+        ctx = _slot_ctx(dtype, doc, error=error, sent_at=sent_at, replace_mode=replace_mode,
+                        student_id=process.student_id)
         ctx["doc_hint"] = DocumentService.INITIAL_DOC_HINTS.get(type_code)
         ctx["status_oob"] = (_docs_status_ctx(db, process, mode="replacement")
                              if replace_mode else _docs_status_ctx(db, process))

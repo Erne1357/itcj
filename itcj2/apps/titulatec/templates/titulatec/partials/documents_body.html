@@ -118,6 +118,7 @@
                   data-closes="{{ '1' if d.closes_phase else '0' }}"
                   data-replacement="{{ '1' if d.replacement else '0' }}">
             {{ d.name }} {{ estado_pill(d.status) }}
+            {% if d.by_staff %}<span class="tt-pill tt-pill--neutral">Subido por Servicios Escolares</span>{% endif %}
             {% if d.replacement %}<span class="tt-pill tt-pill--amber"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Reemplazo pedido</span>{% endif %}
           </button>
           {% endfor %}
@@ -225,6 +226,33 @@
            detail.docs` y el numero no cambia. #}
         <div class="mt-3"><span class="tt-pill tt-pill--success"><i class="bi bi-check-lg"></i> Los {{ viewable|length }} aprobados · listo para agendar cotejo</span></div>
         {% endif %}
+      </div>
+      {% endif %}
+
+      {# «Subir por el egresado» (spec 2026-12-03): tarjeta aparte, visible aunque
+         no haya archivos. Confirmación vía `hx-confirm`, nunca `confirm()`. #}
+      {% if can_upload_on_behalf %}
+      <div class="tt-card mt-3" id="tt-upload-card">
+        <span class="tt-kicker">Subir por el egresado</span>
+        <form id="tt-upload-form" class="d-flex flex-column gap-2 mt-2"
+              hx-post="/titulatec/admin/documents/{{ detail.process_id }}/document/subir"
+              hx-encoding="multipart/form-data" hx-target="#docs-body" hx-swap="innerHTML"
+              hx-confirm="Subir por el egresado|El documento quedará aprobado y se avisará a {{ detail.student }}."
+              data-tt-confirm-ok="Subir documento">
+          <input type="hidden" name="status" value="{{ status_filter }}">
+          <input type="hidden" name="page" value="{{ page.page }}">
+          <input type="hidden" name="q" value="{{ q }}">
+          <select name="type_code" id="tt-upload-type" class="form-select form-select-sm" required
+                  aria-label="Documento a subir">
+            {% for d in detail.docs %}
+            <option value="{{ d.type_code }}">{{ d.name }} · {{ {'approved': 'Aprobado', 'rejected': 'Rechazado', 'pending': 'Por evaluar', 'in_review': 'Por evaluar', 'missing': 'Sin enviar', 'excused': 'Se entrega en el cotejo'}.get(d.status, d.status) }}</option>
+            {% endfor %}
+          </select>
+          <input type="file" name="archivo" id="tt-upload-file" required
+                 class="form-control form-control-sm" accept=".pdf" aria-label="Archivo">
+          <div><button type="submit" class="btn btn-sm tt-btn-ink">
+            <i class="bi bi-upload me-1" aria-hidden="true"></i>Subir y aprobar</button></div>
+        </form>
       </div>
       {% endif %}
     </div>

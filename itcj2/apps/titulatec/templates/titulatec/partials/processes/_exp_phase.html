@@ -61,6 +61,7 @@
           {{ d.doc.original_name }} · {{ (d.doc.size_bytes / 1024) | round | int }} KB
           {%- if d.doc.version and d.doc.version > 1 %} · v{{ d.doc.version }}{% endif %}</span>
         {% if d.doc.review_note %}<span class="meta">{{ d.doc.review_note }}</span>{% endif %}
+        {% if d.doc.uploaded_by_staff %}<span class="meta">Subido por {{ d.doc.uploaded_by_staff }} (Servicios Escolares)</span>{% endif %}
         {# Reemplazo abierto (R2): el motivo solo vive mientras `rejected` (ya
            salió arriba como `review_note`); al resubir el alumno queda
            `pending` sin motivo. #}
@@ -114,6 +115,26 @@
                     placeholder="Motivo (lo verá el egresado)"
                     aria-label="Motivo del reemplazo de {{ d.name }}"></textarea>
           <div><button type="submit" class="btn btn-sm tt-btn-ink">Pedir reemplazo</button></div>
+        </form>
+      </details>
+      {% endif %}
+      {# «Subir por el egresado» (spec 2026-12-03): también sin archivo o dispensado.
+         id estable por documento (morph); confirmación vía `hx-confirm`, nunca `confirm()`. #}
+      {% if can_upload_on_behalf %}
+      <details class="w-100" id="exp-upl-det-{{ d.type_code }}">
+        <summary class="btn btn-sm tt-btn-ghost">
+          <i class="bi bi-upload me-1" aria-hidden="true"></i>{{ 'Reemplazar por el egresado' if d.doc else 'Subir por el egresado' }}</summary>
+        <form class="d-flex flex-column gap-2 mt-2" id="exp-upl-{{ d.type_code }}"
+              hx-post="/titulatec/admin/processes/{{ process.id }}/documents/{{ d.type_code }}/subir{{ ('?' ~ zona) if zona }}"
+              hx-encoding="multipart/form-data"
+              hx-target="#exp-shell" hx-swap="morph:outerHTML"
+              hx-confirm="Subir por el egresado|El documento «{{ d.name }}» quedará aprobado y se avisará a {{ student.name }}."
+              data-tt-confirm-ok="Subir documento">
+          <input type="file" name="archivo" id="exp-upl-file-{{ d.type_code }}" required
+                 class="form-control form-control-sm"
+                 accept="{{ '.pdf' if d.file_kind == 'pdf' else 'image/*' }}"
+                 aria-label="Archivo de {{ d.name }}">
+          <div><button type="submit" class="btn btn-sm tt-btn-ink">Subir y aprobar</button></div>
         </form>
       </details>
       {% endif %}

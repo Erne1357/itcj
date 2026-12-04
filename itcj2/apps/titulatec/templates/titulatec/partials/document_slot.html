@@ -37,6 +37,7 @@
           {{ (doc.size_bytes / 1024)|round(0)|int }} KB · v{{ doc.version }}
         </div>
         {% if sent_label %}<div class="tt-doc-sent">{{ sent_label }}</div>{% endif %}
+        {% if by_staff %}<div class="tt-doc-sent"><i class="bi bi-person-check me-1" aria-hidden="true"></i>Subido por Servicios Escolares</div>{% endif %}
       </div>
 {% if not (replace_mode or readonly) %}      <button type="button" class="tt-iconbtn"
               hx-delete="{{ delete_url }}" hx-target="#slot-{{ dtype.code }}" hx-swap="outerHTML"
