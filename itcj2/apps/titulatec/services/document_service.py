@@ -1,7 +1,11 @@
 """Lógica de documentos del proceso de titulación."""
 from __future__ import annotations
 
+import logging
+
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentVersionChanged(ValueError):
@@ -78,6 +82,13 @@ class DocumentService:
     # del panel muestra su propio texto acentuado; este es el del `ValueError`.
     REPLACEMENT_VERSION_CHANGED_MSG = ("El alumno cambio el archivo: revisalo antes "
                                        "de aprobar.")
+    # Subida por la jefa de SE (spec 2026-12-03-titulatec-subida-por-jefa): los
+    # `ValueError` de `upload_on_behalf`, ASCII por lo mismo. «No existe» reusa
+    # `REPLACEMENT_NO_PROCESS_MSG`.
+    UPLOAD_ONBEHALF_INACTIVE_MSG = ("El proceso no esta activo: no admite subir "
+                                    "documentos.")
+    UPLOAD_ONBEHALF_NOT_INITIAL_MSG = "Ese documento no es de la fase 01 del alumno."
+    UPLOAD_ONBEHALF_KIND_MSG = "El archivo no corresponde al tipo de documento."
 
     # ------------------------------------------------------------- set por perfil
     @staticmethod
@@ -1001,6 +1012,118 @@ class DocumentService:
         StudentMail.doc_reviewed(db, process, type_code=type_code, doc_name=nombre,
                                  status="rejected", note=motivo)
         db.commit()
+        return doc
+
+    # ------------------------------------------- subida por la jefa de SE
+    @staticmethod
+    def upload_on_behalf(db: Session, process_id: int, type_code: str, *,
+                         prepared, actor_id: int):
+        """La jefa de Servicios Escolares sube un documento de la fase 01 en
+        nombre del egresado (spec 2026-12-03-titulatec-subida-por-jefa, D1-D4).
+        Devuelve el `Document`.
+
+        `prepared`: lo que devolvió `storage.prepare_document`, calculado FUERA
+        de la transacción (como la subida del alumno). Exige, en este orden
+        (`ValueError` ASCII, sin escribir nada): el proceso existe
+        (`REPLACEMENT_NO_PROCESS_MSG`) y está `active` (`UPLOAD_ONBEHALF_
+        INACTIVE_MSG`); el tipo es de la fase `initial_docs`, activo y del set
+        del perfil (`UPLOAD_ONBEHALF_NOT_INITIAL_MSG`); `prepared.file_kind` es
+        el del tipo (`UPLOAD_ONBEHALF_KIND_MSG`). `storage.write_document`
+        puede levantar `StorageError` (no es `ValueError`).
+
+        Vale en CUALQUIER fase con el proceso activo (D2): con la fase 01
+        abierta llena o pisa el espacio; ya cerrada, reemplaza directo (sin la
+        guarda R8 de `save()`). Queda `approved` por la jefa (D1), sin dictamen
+        previo y con el reemplazo abierto CERRADO (`replacement_requested_at`
+        a NULL). Bitácora: `document_uploaded` y `document_approved` con
+        `by_staff: True` (el segundo con `replacement: True` si cerró uno),
+        en la fase del tipo. Aviso in-app `DOCUMENT_UPLOADED_BY_STAFF` y el
+        correo de dictamen de siempre (`doc_reviewed(by_staff=True)`, grupo
+        `docs:`). Commit propio.
+
+        Con el proceso EN la fase 01: `sync_initial_phase` y, si con esto
+        quedan aprobados todos, el MISMO auto-avance 1->2 que la bandeja
+        (`pages/documents.py::_cuerpo_review`); un `ValueError` de
+        `approve_phase` (otro ya avanzó) se registra y no tumba la subida.
+
+        R9: el proceso se bloquea igual que en `request_replacement`, así que
+        se serializa con `approve_phase`. No mira permisos: eso es de la ruta
+        (`titulatec.document.api.upload.on_behalf`).
+        """
+        from itcj2.apps.titulatec.models import Document, DocumentType, TitulationProcess
+        from itcj2.apps.titulatec.services.notify import notify_student
+        from itcj2.apps.titulatec.services.phase_service import PhaseService
+        from itcj2.apps.titulatec.services.student_mail import StudentMail
+        from itcj2.apps.titulatec.utils import storage
+
+        process = (db.query(TitulationProcess).filter_by(id=process_id)
+                   .with_for_update(key_share=True).populate_existing().first())
+        if process is None:
+            raise ValueError(DocumentService.REPLACEMENT_NO_PROCESS_MSG)
+        if process.status != "active":
+            raise ValueError(DocumentService.UPLOAD_ONBEHALF_INACTIVE_MSG)
+        fase_inicial = PhaseService.phase_number_for_code(db, "initial_docs")
+        dtype = db.query(DocumentType).filter_by(code=type_code).first()
+        if (fase_inicial is None or dtype is None or dtype.phase_number != fase_inicial
+                or not dtype.is_active
+                or type_code not in DocumentService.initial_doc_types_for(db, process)):
+            raise ValueError(DocumentService.UPLOAD_ONBEHALF_NOT_INITIAL_MSG)
+        if prepared.file_kind != dtype.file_kind:
+            raise ValueError(DocumentService.UPLOAD_ONBEHALF_KIND_MSG)
+
+        doc = DocumentService._locked_document(db, process.id, type_code)
+        period_code, control = DocumentService._storage_keys(db, process)
+        meta = storage.write_document(prepared, period_code=period_code,
+                                      control_number=control, type_code=type_code)
+        cerro_reemplazo = doc is not None and DocumentService.replacement_open(
+            doc.review_status, doc.replacement_requested_at)
+        if doc is None:
+            doc = Document(process_id=process.id, phase_number=dtype.phase_number,
+                           type_code=type_code,
+                           version=DocumentService._next_version(db, process.id, type_code))
+            db.add(doc)
+        else:
+            doc.version = (doc.version or 1) + 1
+        for campo in ("file_path", "original_name", "mime_type", "size_bytes"):
+            setattr(doc, campo, meta[campo])
+        doc.review_status = "approved"
+        doc.review_note = None
+        doc.reviewed_by_id = actor_id
+        doc.uploaded_by_id = actor_id
+        doc.replacement_requested_at = None
+        db.flush()
+
+        DocumentService._log(db, process.id, actor_id, "document_uploaded",
+                             dtype.phase_number,
+                             {"type_code": type_code, "original_name": doc.original_name,
+                              "version": doc.version, "by_staff": True})
+        aprobado = {"type_code": type_code, "note": None, "by_staff": True}
+        if cerro_reemplazo:
+            aprobado["replacement"] = True
+        DocumentService._log(db, process.id, actor_id, "document_approved",
+                             dtype.phase_number, aprobado)
+        DocumentService.sync_initial_phase(db, process)
+
+        nombre = dtype.name or type_code
+        notify_student(db, process.student_id, type="DOCUMENT_UPLOADED_BY_STAFF",
+                       title="Servicios Escolares subió un documento por ti",
+                       body=f"{nombre}: quedó aprobado.",
+                       process_id=process.id, phase_number=dtype.phase_number)
+        StudentMail.doc_reviewed(db, process, type_code=type_code, doc_name=nombre,
+                                 status="approved", note=None, by_staff=True)
+        db.commit()
+
+        if (PhaseService.can_transition(db, process, fase_inicial)
+                and DocumentService.initial_docs_all_approved(db, process.id)):
+            try:
+                PhaseService.approve_phase(db, process, fase_inicial, actor_id)
+            except ValueError as exc:
+                # Otro ya avanzó (R14): la subida ya quedó en su commit. `commit()`
+                # suelta el bloqueo de `approve_phase` (no `rollback()`: el harness).
+                logger.info("auto-avance %s del proceso %s no aplicado: %s",
+                            fase_inicial, process_id, exc)
+                db.commit()
+        db.refresh(doc)
         return doc
 
     # ---------------------------------------------- «reemplazo abierto» (R7)

@@ -26,6 +26,7 @@ Comandos:
     titulatec exportar-controles [--salida RUTA]  Controles con solicitud no rechazada o proceso (CSV para pedir los promedios al SII).
     titulatec cargar-promedios ARCHIVO --actor USUARIO [--dry-run]  Carga los promedios oficiales (los aplica a los procesos existentes).
     titulatec init-reemplazo-docs [--dry-run]  Permiso para pedir reemplazo de un documento en cotejo (jefa de SE y admin).
+    titulatec init-subida-por-jefa [--dry-run]  Permiso para subir documentos de la fase 1 por el egresado (jefa de SE y admin).
     titulatec init-promedios-pendientes [--dry-run]  Permisos de la bandeja «Promedios» (Centro de Cómputo, Escolares y admin).
     titulatec avisar-cierre-convocatoria --cierre AAAA-MM-DD [--dry-run]  Encola el aviso de cierre a los activos sin liberar.
 """
@@ -180,6 +181,11 @@ SEED_FILES = [
     # (explicito). Inserta permisos, asi que va ANTES del 15. Tambien corre SOLO
     # con `titulatec init-promedios-pendientes`.
     "promedios_2026_11/28_insert_average_queue_perms.sql",
+    # --- Delta 2026-12-03: la jefa de SE sube documentos por el egresado. El
+    # permiso `titulatec.document.api.upload.on_behalf` para la jefa de SE y
+    # `admin` (explicito). Inserta un permiso, asi que va ANTES del 15. Tambien
+    # corre SOLO con `titulatec init-subida-por-jefa`.
+    "subida_jefa_2026_12/29_insert_doc_upload_on_behalf_perm.sql",
     # El 15 va SIEMPRE AL FINAL: concede DINÁMICAMENTE (SELECT sobre
     # core_permissions, sin listar códigos) todos los permisos de titulatec al
     # rol 'admin' y le da ese rol al usuario `username='admin'`. Tiene que

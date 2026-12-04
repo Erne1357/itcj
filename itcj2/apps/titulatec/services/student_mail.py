@@ -374,16 +374,20 @@ class StudentMail:
     @staticmethod
     @_best_effort
     def doc_reviewed(db: Session, process, *, type_code: str, doc_name: str,
-                     status: str, note: str | None) -> bool:
+                     status: str, note: str | None, by_staff: bool = False) -> bool:
         """Dictamen de UN documento (#1). Va al grupo `docs:{pid}`: sale junto con
         los demás dictámenes cuando el grupo lleva la espera sin movimiento.
-        `note` es el motivo tal como estaba al dictaminar."""
+        `note` es el motivo tal como estaba al dictaminar. `by_staff`: lo subió
+        Servicios Escolares por el egresado (`DocumentService.upload_on_behalf`);
+        solo entonces viaja en el payload."""
         if status not in _DOC_STATUSES:
             raise ValueError(f"dictamen de documento desconocido: {status!r}")
+        payload = {"type_code": type_code, "name": doc_name, "status": status,
+                   "note": note}
+        if by_staff:
+            payload["by_staff"] = True
         return StudentMail.enqueue(
-            db, kind="docs_review", process=process,
-            payload={"type_code": type_code, "name": doc_name, "status": status,
-                     "note": note},
+            db, kind="docs_review", process=process, payload=payload,
             group_key=StudentMail.docs_group(process.id))
 
     @staticmethod
