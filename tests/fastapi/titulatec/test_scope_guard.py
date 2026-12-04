@@ -667,7 +667,9 @@ def test_toda_ruta_con_process_id_invoca_el_guard():
     # 33 desde 2026-11-26: + las 3 de la bandeja «Promedios» (`_GUARD_DE_BANDEJA`).
     assert de_bandeja == _GUARD_DE_BANDEJA, (
         "excepciones de `_GUARD_DE_BANDEJA` que ya no existen: %s" % (_GUARD_DE_BANDEJA - de_bandeja))
-    assert revisadas == 33, (
+    # 35 desde 2026-12-03: + `POST /admin/processes/{id}/documents/{tipo}/subir`
+    # (expediente) y `POST /admin/documents/{id}/document/subir` (bandeja).
+    assert revisadas == 35, (
         "Cambio el inventario de rutas con {process_id}: ahora son %d.\n"
         "Si acabas de ANADIR una ruta, ponle `assert_process_in_scope` como PRIMERA\n"
         "sentencia del try y sube este numero. Si la quitaste, bajalo.\n"

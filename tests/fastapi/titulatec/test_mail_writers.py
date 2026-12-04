@@ -93,6 +93,8 @@ EVENTO_A_CORREO = {
 MAPEO = {
     "DocumentService.review": "doc_reviewed",
     "DocumentService.request_replacement": "doc_reviewed",
+    # La jefa de SE sube por el egresado (spec 2026-12-03): queda aprobado.
+    "DocumentService.upload_on_behalf": "doc_reviewed",
     "PhaseService.approve_phase": "phase_approved",
     "PhaseService.reject_phase": "phase_rejected",
     "SurveyReviewService.approve": "survey_result",

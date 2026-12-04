@@ -8,7 +8,9 @@
    solo menciona el avance (sin pedir volver a subir: la fase 1 ya no es la
    actual).
    Contexto: first_name, link, advanced, next_name, has_rejected,
-   docs = [{name, approved, note}]. Nombres y motivos con `|e`. #}
+   docs = [{name, approved, note, by_staff}]. `by_staff`: lo subió Servicios
+   Escolares por el egresado (`DocumentService.upload_on_behalf`, spec
+   2026-12-03): renglón gris bajo el nombre. Nombres y motivos con `|e`. #}
 {% extends "titulatec/email/_base_email.html" %}
 {% import "titulatec/email/_email_macros.html" as m %}
 {% block titulo %}{% if has_rejected %}Revisamos tus documentos: hay correcciones{% elif advanced %}¡Tus documentos fueron aprobados!{% else %}Revisamos tus documentos{% endif %} — TitulaTec ITCJ{% endblock %}
@@ -33,6 +35,7 @@
   <tr>
     <td style="padding:12px 16px;color:#37474F;font-size:14px;{% if not loop.first %}border-top:1px solid #ECEFF1;{% endif %}">
       {{ d.name|e }}
+      {%- if d.by_staff %}<br><span style="color:#607D8B;font-size:13px;">Lo subió Servicios Escolares</span>{% endif %}
       {%- if d.note %}<br><span style="color:#B71C1C;font-size:13px;">{{ d.note|e }}</span>{% endif %}
     </td>
     <td style="padding:12px 16px;font-size:13px;font-weight:700;text-align:right;white-space:nowrap;{% if not loop.first %}border-top:1px solid #ECEFF1;{% endif %}{% if d.approved %}color:#2E7D32;{% else %}color:#B71C1C;{% endif %}">

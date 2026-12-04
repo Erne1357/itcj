@@ -205,12 +205,13 @@ def test_todo_permiso_exigido_por_pages_existe_en_el_dml():
 
 
 @requires_dml
-def test_el_dml_declara_los_106_permisos_conocidos():
+def test_el_dml_declara_los_107_permisos_conocidos():
     """Guarda del OTRO lado: detecta un seeder truncado o borrado.
 
-    106 es el numero verificado en BD tras `titulatec init-promedios-pendientes`
+    107 es el numero verificado en BD tras `titulatec init-subida-por-jefa`
     (o tras `init-titulatec` desde cero).
 
+    2026-12-03: sube de 106 a 107 por titulatec.document.api.upload.on_behalf (la jefa de SE sube por el egresado, subida_jefa_2026_12/29).
     2026-11-26: sube de 103 a 106 por titulatec.average.{page.list,api.capture,api.request} (bandeja Promedios, promedios_2026_11/28).
     2026-10-15: sube de 102 a 103 por titulatec.document.api.request_replacement (reemplazo en cotejo, reemplazo_2026_10/27).
     2026-10-14: sube de 101 a 102 por titulatec.reports.page.view (Tablero de la jefa, reportes_2026_10/26).
@@ -256,10 +257,10 @@ def test_el_dml_declara_los_106_permisos_conocidos():
     """
     declared = _declared_by_dml()
 
-    assert len(declared) == 106, (
-        f"el DML declara {len(declared)} permisos titulatec, se esperaban 106 "
-        "(2026-11-26: sube de 103 a 106 por los 3 titulatec.average.*, "
-        "la bandeja Promedios). Actualiza este numero "
+    assert len(declared) == 107, (
+        f"el DML declara {len(declared)} permisos titulatec, se esperaban 107 "
+        "(2026-12-03: sube de 106 a 107 por titulatec.document.api.upload.on_behalf, "
+        "la jefa de SE sube por el egresado). Actualiza este numero "
         f"SOLO si el cambio en database/DML/titulatec/ es intencional. "
         f"Declarados: {sorted(declared)}"
     )

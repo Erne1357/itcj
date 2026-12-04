@@ -20,7 +20,7 @@ La lista de comandos con sus opciones está en el docstring de `_common.py`.
                     avisar-cierre-convocatoria
     nips            exportar-sin-cuenta, cargar-nips, purgar-nips
     promedios       exportar-controles, cargar-promedios, init-promedios-pendientes
-    documentos      init-reemplazo-docs
+    documentos      init-reemplazo-docs, init-subida-por-jefa
 
 Cada submódulo registra sus comandos en `titulatec_cli` al importarse: por eso
 este archivo los importa TODOS. Los submódulos de comandos solo dependen de

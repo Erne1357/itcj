@@ -440,6 +440,8 @@ def _compose_docs_group(db: Session, rows: list, process, user) -> Composed | Ob
             "approved": aprobado,
             # El motivo tal como estaba al dictaminar; solo de lo que hay que corregir.
             "note": None if aprobado else _texto(datos.get("note")),
+            # Lo subió Servicios Escolares por el egresado (`upload_on_behalf`).
+            "by_staff": bool(datos.get("by_staff")),
         })
     hay_correcciones = any(not d["approved"] for d in docs)
     con_correcciones = "Revisamos tus documentos: hay correcciones"

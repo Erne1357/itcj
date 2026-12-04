@@ -384,9 +384,31 @@ def test_docs_revisados_sin_correcciones(db_session, proceso):
     assert c.link == _liga("/titulatec/student/documents")
     assert c.context["advanced"] is False
     assert c.context["docs"] == [
-        {"name": "Acta de nacimiento", "approved": True, "note": None},
-        {"name": "CURP certificada", "approved": True, "note": None},
+        {"name": "Acta de nacimiento", "approved": True, "note": None, "by_staff": False},
+        {"name": "CURP certificada", "approved": True, "note": None, "by_staff": False},
     ]
+
+
+def test_docs_subido_por_escolares_lo_dice_en_su_renglon(db_session, proceso):
+    """Spec 2026-12-03: lo que subió la jefa por el egresado (`by_staff`) lleva
+    «Lo subió Servicios Escolares» bajo su nombre; el resto, no."""
+    from itcj2.apps.titulatec.services.student_mail import StudentMail
+
+    proc = proceso()
+    _dictamen(db_session, proc, "birth_certificate", "approved")
+    assert StudentMail.doc_reviewed(db_session, proc, type_code="curp",
+                                    doc_name=_NOMBRES["curp"], status="approved",
+                                    note=None, by_staff=True) is True
+
+    c = _componer(db_session, proc)
+
+    assert c.context["docs"] == [
+        {"name": "Acta de nacimiento", "approved": True, "note": None, "by_staff": False},
+        {"name": "CURP certificada", "approved": True, "note": None, "by_staff": True},
+    ]
+    texto = _texto(_html(c, estricto=True))
+    assert texto.count("Lo subió Servicios Escolares") == 1
+    assert texto.index("CURP certificada") < texto.index("Lo subió Servicios Escolares")
 
 
 def test_docs_con_rechazo_pide_correcciones(db_session, proceso):
@@ -480,8 +502,8 @@ def test_docs_ultimo_dictamen_por_tipo_gana(db_session, proceso):
     assert c.subject == "[TitulaTec ITCJ] Revisamos tus documentos"
     # Cada documento, en el lugar de su PRIMER dictamen, con el ÚLTIMO.
     assert c.context["docs"] == [
-        {"name": "CURP certificada", "approved": True, "note": None},
-        {"name": "Acta de nacimiento", "approved": True, "note": None},
+        {"name": "CURP certificada", "approved": True, "note": None, "by_staff": False},
+        {"name": "Acta de nacimiento", "approved": True, "note": None, "by_staff": False},
     ]
     assert "Ilegible" not in _html(c)
 
@@ -499,7 +521,8 @@ def test_docs_en_una_misma_transaccion_desempata_el_id(db_session, proceso):
 
     assert c.subject == "[TitulaTec ITCJ] Revisamos tus documentos: hay correcciones"
     assert c.context["docs"] == [
-        {"name": "CURP certificada", "approved": False, "note": "Ilegible"}]
+        {"name": "CURP certificada", "approved": False, "note": "Ilegible",
+         "by_staff": False}]
 
 
 # ---------------------------------------------------------------------------

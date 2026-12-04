@@ -538,7 +538,7 @@ def _initial_docs_set_guard(db, process, dtype) -> Response | None:
 
 def _slot_ctx(dtype, doc, *, error: str | None = None, sent_at=None,
               readonly: bool = False, replace_mode: bool = False,
-              excused: bool = False) -> dict:
+              excused: bool = False, student_id: int | None = None) -> dict:
     """Contexto autónomo de un slot de documento para el parcial.
 
     `hint` es la ayuda de la casilla; la de PDF sale de la config
@@ -576,14 +576,31 @@ def _slot_ctx(dtype, doc, *, error: str | None = None, sent_at=None,
             "size_bytes": doc.size_bytes or 0,
             "version": doc.version,
         } if doc else None),
+        # Subido por Servicios Escolares en nombre del egresado (spec 2026-12-03).
+        "by_staff": bool(doc and student_id is not None and doc.uploaded_by_id != student_id),
         "sent_label": (f"Enviado el {dia_mes_hora(sent_at)}" if (doc and sent_at) else None),
         "upload_url": f"/titulatec/student/documents/{dtype.code}",
         "delete_url": f"/titulatec/student/documents/{dtype.code}",
         "error": error,
-        "readonly": readonly,
+        # Lo que la jefa de SE subió y quedó aprobado no se borra desde aquí
+        # (`_por_se_aprobado`): sin botón de eliminar.
+        "readonly": readonly or _por_se_aprobado(doc, student_id),
         "replace_mode": replace_mode,
         "excused": excused,
     }
+
+
+_POR_SE_MSG = ("Este documento lo subió Servicios Escolares y ya está aprobado. "
+               "Si necesitas cambiarlo, acude a Servicios Escolares.")
+
+
+def _por_se_aprobado(doc, student_id) -> bool:
+    """¿Lo subió la jefa de SE por el egresado (spec 2026-12-03) y sigue aprobado?
+    Entonces el egresado no lo borra ni lo pisa en la fase 01: los usuarios de
+    esta vía son justo los que se equivocan con la pantalla. Si después se
+    rechaza o se pide reemplazo, ya no está aprobado y vuelve a ser suyo."""
+    return bool(doc is not None and student_id is not None
+                and doc.uploaded_by_id != student_id and doc.review_status == "approved")
 
 
 def _docs_status_ctx(db, process, *, codes: tuple[str, ...] | None = None,
@@ -998,8 +1015,13 @@ def _phases_ctx(db, process, *, open_phase: int | None = None) -> dict:
         # fase arbitraria para no inventar historial.
         if ev.phase_number is None:
             continue
+        # La subida de la jefa de SE (spec 2026-12-03) deja `document_uploaded`
+        # con `by_staff`: el egresado no la hizo, así que no dice «Subiste».
+        por_se = (ev.event_type == "document_uploaded"
+                  and isinstance(ev.payload, dict) and ev.payload.get("by_staff"))
         events_by_phase.setdefault(ev.phase_number, []).append({
-            "label": _EVENT_LABELS.get(ev.event_type, ev.event_type),
+            "label": ("Servicios Escolares subió un documento por ti" if por_se
+                      else _EVENT_LABELS.get(ev.event_type, ev.event_type)),
             "when": _cita_label(ev.created_at),
         })
 
@@ -1298,7 +1320,8 @@ def documents(
                 slot = _slot_ctx(dtype, doc, sent_at=sent_at,
                                  readonly=(replace_mode and code not in abiertos),
                                  replace_mode=replace_mode,
-                                 excused=(doc is None and code in dispensados))
+                                 excused=(doc is None and code in dispensados),
+                                 student_id=process.student_id)
                 slot["doc_hint"] = DocumentService.INITIAL_DOC_HINTS.get(code)
                 slots.append(slot)
             status_ctx = (_docs_status_ctx(db, process, mode="replacement")
@@ -1427,6 +1450,8 @@ def _cuerpo_document_upload(type_code, request, archivo, user, raw=None):
 
         error = None
         doc = DocumentService.get_document(db, process.id, type_code)
+        if _por_se_aprobado(doc, process.student_id):
+            return Response(status_code=400, headers={"X-Tt-Error": _hdr(_POR_SE_MSG)})
         t0 = time.perf_counter()
         try:
             # Antes de leer el cuerpo: un PDF que ya excede lo que se acepta
@@ -1472,7 +1497,8 @@ def _cuerpo_document_upload(type_code, request, archivo, user, raw=None):
         # (error: no se escribio ProcessEvent nuevo) sale del mismo lote.
         sent_map = DocumentService.last_uploads(db, [process.id], codes=[type_code])
         sent_at = sent_map.get((process.id, type_code)) or (doc.created_at if doc else None)
-        ctx = _slot_ctx(dtype, doc, error=error, sent_at=sent_at, replace_mode=replace_mode)
+        ctx = _slot_ctx(dtype, doc, error=error, sent_at=sent_at, replace_mode=replace_mode,
+                        student_id=process.student_id)
         ctx["doc_hint"] = DocumentService.INITIAL_DOC_HINTS.get(type_code)
         ctx["status_oob"] = (_docs_status_ctx(db, process, mode="replacement")
                              if replace_mode else _docs_status_ctx(db, process))
@@ -1522,6 +1548,9 @@ def document_delete(
         fuera_del_set = _initial_docs_set_guard(db, process, dtype)
         if fuera_del_set:
             return fuera_del_set
+        if process and _por_se_aprobado(
+                DocumentService.get_document(db, process.id, type_code), process.student_id):
+            return Response(status_code=400, headers={"X-Tt-Error": _hdr(_POR_SE_MSG)})
         if process:
             DocumentService.delete(db, process.id, type_code, actor_id=int(user["sub"]))
         ctx = _slot_ctx(dtype, None)
