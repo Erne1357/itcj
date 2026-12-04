@@ -130,7 +130,9 @@
               hx-target="#exp-shell" hx-swap="morph:outerHTML"
               hx-confirm="Subir por el egresado|El documento «{{ d.name }}» quedará aprobado y se avisará a {{ student.name }}."
               data-tt-confirm-ok="Subir documento">
-          <input type="file" name="archivo" id="exp-upl-file-{{ d.type_code }}" required
+          {# El id lleva la versión: tras subir, Idiomorph crea un input nuevo (vacío)
+             en vez de conservar el archivo elegido y re-subirlo por error. #}
+          <input type="file" name="archivo" id="exp-upl-file-{{ d.type_code }}-{{ d.doc.version if d.doc else 0 }}" required
                  class="form-control form-control-sm"
                  accept="{{ '.pdf' if d.file_kind == 'pdf' else 'image/*' }}"
                  aria-label="Archivo de {{ d.name }}">

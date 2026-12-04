@@ -1946,7 +1946,10 @@ def _detail_ctx(db, process_id: int, *, user_id: int | None = None, open_phase=N
         "can_open": abiertas or dict.fromkeys(_TAB_PERMS, False),
         "docs": docs,
         "doc_abierto": abierto["type_code"] if abierto else None,
-        "doc_src": abierto["view_url"] if abierto else None,
+        # `?v=`: tras «Subir por el egresado» el `src` cambia y el visor recarga
+        # (con el mismo `src`, Idiomorph conserva el iframe con el PDF viejo).
+        "doc_src": (f'{abierto["view_url"]}?v={abierto["doc"]["version"]}'
+                    if abierto else None),
         "appt": ({"status": appt.status,
                   # Helper "cuándo" (spec 2026-09-29-titulatec-cotejo-
                   # espacios-design.md §6, D11): una reserva sin horario
