@@ -868,8 +868,31 @@
             ` : ''}
         `;
 
+        // Aviso según estado (textos fijos, sin datos del servidor)
+        const inProgress = ticketToReassign.status === 'IN_PROGRESS';
+        document.getElementById('reassignNotice').innerHTML = inProgress
+            ? '<i class="fas fa-info-circle me-2"></i>Este ticket está en proceso. Al reasignarlo volverá a <strong>Asignado</strong> y el nuevo técnico deberá iniciarlo. Se notificará al técnico actual y al solicitante.'
+            : '<i class="fas fa-info-circle me-2"></i>Este ticket ya está asignado. Al reasignarlo se notificará al técnico actual y al solicitante.';
+
+        // Re-habilitar todas las opciones (el modal se reutiliza) y ocultar el asignado actual
+        const newTechSelect = document.getElementById('newTechnicianSelect');
+        newTechSelect.querySelectorAll('option').forEach(opt => {
+            opt.disabled = false;
+            opt.hidden = false;
+        });
+        const currentValue = ticketToReassign.assigned_to
+            ? String(ticketToReassign.assigned_to.id)
+            : (ticketToReassign.assigned_to_team ? `team:${ticketToReassign.assigned_to_team}` : null);
+        const currentOption = currentValue !== null
+            ? newTechSelect.querySelector(`option[value="${CSS.escape(currentValue)}"]`)
+            : null;
+        if (currentOption) {
+            currentOption.disabled = true;
+            currentOption.hidden = true;
+        }
+
         // Reset form
-        document.getElementById('newTechnicianSelect').value = '';
+        newTechSelect.value = '';
         document.getElementById('reassignReason').value = '';
 
         _reassignmentModalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('reassignmentModal'));
