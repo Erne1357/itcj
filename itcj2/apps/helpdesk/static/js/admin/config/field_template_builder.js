@@ -878,7 +878,7 @@
                 inputHTML = `
                     <label class="form-label small" for="prev_${escapeHtml(field.key)}">${escapeHtml(field.label)} ${reqStar}</label>
                     <input type="file" class="form-control form-control-sm" id="prev_${escapeHtml(field.key)}"
-                           accept="${exts.map(function (e) { return '.' + e; }).join(',')}">
+                           accept="${escapeHtml(exts.map(function (e) { return '.' + e; }).join(','))}">
                     ${field.validation && field.validation.description ? `<div class="form-text small text-muted">${escapeHtml(field.validation.description)}</div>` : ''}`;
                 break;
             }

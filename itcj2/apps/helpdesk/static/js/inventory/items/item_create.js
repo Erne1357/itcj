@@ -989,7 +989,7 @@
         if (currentCategory && currentCategory.requires_specs && currentCategory.spec_template) {
             const specifications = {};
             Object.keys(currentCategory.spec_template).forEach(key => {
-                const field = form.querySelector(`[name="${id}"]`);
+                const field = form.querySelector(`[name="${CSS.escape(`spec_${key}`)}"]`);
                 if (field) {
                     if (field.type === 'checkbox') specifications[key] = field.checked;
                     else if (field.value) specifications[key] = field.value;
@@ -1373,7 +1373,7 @@
         if (currentBulkCategory && currentBulkCategory.requires_specs && currentBulkCategory.spec_template) {
             const specifications = {};
             Object.keys(currentBulkCategory.spec_template).forEach(key => {
-                const field = form.querySelector(`[name="${id}"]`);
+                const field = form.querySelector(`[name="${CSS.escape(`bulk_spec_${key}`)}"]`);
                 if (field) {
                     if (field.type === 'checkbox') specifications[key] = field.checked;
                     else if (field.value) specifications[key] = field.value;

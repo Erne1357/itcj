@@ -81,8 +81,11 @@ const TutorialUtils = {
         this.getStorage().removeItem(key);
     },
 
+    // Local: showModal la usa justo cuando HelpdeskUtils no existe.
     escape(str) {
-        return HelpdeskUtils.escapeHtml(str);
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     },
 
     /**

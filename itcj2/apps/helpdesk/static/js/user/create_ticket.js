@@ -1368,7 +1368,9 @@
 
                     if (!response.ok) {
                         const error = await response.json();
-                        if (error.error === 'ticket_creation_restricted') {
+                        // El handler global envuelve el detail: {"error": {"error": código, "message"}, "status"}.
+                        const code = (error.error && error.error.error) || error.error;
+                        if (code === 'ticket_creation_restricted') {
                             HelpdeskUtils.showToast(HelpdeskUtils.errorMessage(error, 'Error al crear ticket'), 'error');
                             setTimeout(() => {
                                 window.HelpdeskPage.navigate('/help-desk/user/my-tickets');

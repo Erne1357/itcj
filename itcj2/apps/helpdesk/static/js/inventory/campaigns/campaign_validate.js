@@ -464,7 +464,7 @@
 
         const ok = await HelpdeskUtils.confirmDialog(
             '¿Rechazar inventario?',
-            `El Centro de Cómputo será notificado para corregir. Motivo: "${notes}"`,
+            `El Centro de Cómputo será notificado para corregir. Motivo: "${HelpdeskUtils.escapeHtml(notes)}"`,
             'Rechazar'
         );
         if (!ok) return;

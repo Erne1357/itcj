@@ -74,7 +74,8 @@
     async function apiErrorDetail(res, fallback) {
         try {
             const d = await res.json();
-            return d;
+            // El handler global envuelve el detail: {"error": {error, message, lineno}, "status"}.
+            return (d && d.error && typeof d.error === 'object') ? d.error : d;
         } catch (_) {
             return { error: fallback };
         }
