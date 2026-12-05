@@ -84,10 +84,11 @@ def assign_ticket(
     db.add(assignment)
 
     old_status = ticket.status
-    target_name = assigned_user.full_name if assigned_to_user_id else assigned_to_team
+    target_name = assigned_user.full_name if assigned_to_user_id else f'equipo {assigned_to_team}'
     # db.get y no `ticket.assigned_to`: la relación puede seguir cacheada con otro técnico.
     prev_user = db.get(User, ticket.assigned_to_user_id) if ticket.assigned_to_user_id else None
-    previous = prev_user.full_name if prev_user else ticket.assigned_to_team
+    previous = prev_user.full_name if prev_user else (
+        f'equipo {ticket.assigned_to_team}' if ticket.assigned_to_team else None)
     if previous:
         notes = f'Reasignado de {previous} a {target_name}' + (f'. {reason}' if reason else '')
     else:

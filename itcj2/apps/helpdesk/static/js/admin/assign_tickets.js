@@ -736,16 +736,16 @@
 
         // Fill ticket info
         document.getElementById('assignTicketInfo').innerHTML = `
-            <h6 class="mb-2">${ticketToAssign.ticket_number}: ${ticketToAssign.title}</h6>
+            <h6 class="mb-2">${escapeHtml(ticketToAssign.ticket_number)}: ${escapeHtml(ticketToAssign.title)}</h6>
             <div class="d-flex gap-2 mb-2">
                 ${HelpdeskUtils.getAreaBadge(ticketToAssign.area)}
                 ${HelpdeskUtils.getPriorityBadge(ticketToAssign.priority)}
-                ${ticketToAssign.category ? `<span class="badge bg-secondary">${ticketToAssign.category.name}</span>` : ''}
+                ${ticketToAssign.category ? `<span class="badge bg-secondary">${escapeHtml(ticketToAssign.category.name)}</span>` : ''}
             </div>
-            <p class="mb-0 small text-muted">${truncateText(ticketToAssign.description, 150)}</p>
+            <p class="mb-0 small text-muted">${escapeHtml(truncateText(ticketToAssign.description, 150))}</p>
             ${ticketToAssign.location ? `
                 <small class="text-muted">
-                    <i class="fas fa-map-marker-alt me-1"></i>${ticketToAssign.location}
+                    <i class="fas fa-map-marker-alt me-1"></i>${escapeHtml(ticketToAssign.location)}
                 </small>
             ` : ''}
         `;
@@ -851,7 +851,7 @@
 
         // Fill ticket info
         document.getElementById('reassignTicketInfo').innerHTML = `
-            <h6 class="mb-2">${ticketToReassign.ticket_number}: ${ticketToReassign.title}</h6>
+            <h6 class="mb-2">${escapeHtml(ticketToReassign.ticket_number)}: ${escapeHtml(ticketToReassign.title)}</h6>
             <div class="mb-2">
                 ${HelpdeskUtils.getStatusBadge(ticketToReassign.status)}
                 ${HelpdeskUtils.getPriorityBadge(ticketToReassign.priority)}
@@ -859,11 +859,11 @@
             <p class="mb-2 small"><strong>Asignado actualmente a:</strong></p>
             ${ticketToReassign.assigned_to ? `
                 <div class="alert alert-info mb-0 py-2">
-                    <i class="fas fa-user-check me-2"></i>${ticketToReassign.assigned_to.name}
+                    <i class="fas fa-user-check me-2"></i>${escapeHtml(ticketToReassign.assigned_to.name)}
                 </div>
             ` : ticketToReassign.assigned_to_team ? `
                 <div class="alert alert-info mb-0 py-2">
-                    <i class="fas fa-users me-2"></i>Equipo ${ticketToReassign.assigned_to_team}
+                    <i class="fas fa-users me-2"></i>Equipo ${escapeHtml(ticketToReassign.assigned_to_team)}
                 </div>
             ` : ''}
         `;
@@ -883,12 +883,12 @@
         const currentValue = ticketToReassign.assigned_to
             ? String(ticketToReassign.assigned_to.id)
             : (ticketToReassign.assigned_to_team ? `team:${ticketToReassign.assigned_to_team}` : null);
-        const currentOption = currentValue !== null
-            ? newTechSelect.querySelector(`option[value="${CSS.escape(currentValue)}"]`)
-            : null;
-        if (currentOption) {
-            currentOption.disabled = true;
-            currentOption.hidden = true;
+        // All: un técnico de ambas áreas aparece en dos optgroups
+        if (currentValue !== null) {
+            newTechSelect.querySelectorAll(`option[value="${CSS.escape(currentValue)}"]`).forEach(opt => {
+                opt.disabled = true;
+                opt.hidden = true;
+            });
         }
 
         // Reset form
@@ -960,6 +960,10 @@
 
             btn.disabled = false;
             btn.innerHTML = originalText;
+
+            // El ticket pudo cambiar mientras el modal estaba abierto
+            await loadActiveTickets();
+            refreshLists();
         }
     }
 
@@ -1559,6 +1563,15 @@
     }
 
     // ==================== HELPERS ====================
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
     function truncateText(text, maxLength) {
         if (!text) return '';
         if (text.length <= maxLength) return text;

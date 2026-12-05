@@ -144,7 +144,7 @@ async def reassign_ticket(
                 "ticket_number": ticket.ticket_number,
                 "title": ticket.title,
                 "new_assigned_id": ticket.assigned_to_user_id,
-                "new_assigned_name": new_user.full_name if new_user else None,
+                "new_assigned_name": new_user.full_name if new_user else f"Equipo {ticket.assigned_to_team}",
                 "prev_assigned_id": prev_id,
                 "prev_assigned_name": previous_user.full_name if previous_user else None,
                 "area": ticket.area,

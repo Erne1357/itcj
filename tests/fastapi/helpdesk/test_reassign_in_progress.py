@@ -121,7 +121,7 @@ def test_api_correo_solo_si_habilitado(client, db_session, fake_emit, escenario,
         apply_async.assert_not_called()
 
 
-def test_ciclo_completo_tras_reasignar(client, db_session, fake_emit, escenario, monkeypatch):
+def test_ciclo_completo_tras_reasignar(client, db_session, fake_emit, escenario):
     e = escenario
     ensure_status_transition(db_session, "ASSIGNED", "IN_PROGRESS")
     assert _reasignar_api(client, e).status_code == 200
@@ -131,6 +131,46 @@ def test_ciclo_completo_tras_reasignar(client, db_session, fake_emit, escenario,
     assert r.status_code == 200, r.text
     db_session.refresh(e["ticket"])
     assert e["ticket"].status == "IN_PROGRESS"
+
+    # El anterior ya no puede resolver; el nuevo sí.
+    resolve = f"/api/help-desk/v2/tickets/{e['ticket'].id}/resolve"
+    body = dict(success=True, resolution_notes="Se cambió la fuente de poder", time_invested_minutes=30,
+                maintenance_type="CORRECTIVO", service_origin="INTERNO")
+    assert client.post(resolve, json=body, headers=_jwt_cookie(e["tech1"].id, role="admin")).status_code == 403
+    db_session.refresh(e["ticket"])
+    assert e["ticket"].status == "IN_PROGRESS"
+    r = client.post(resolve, json=body, headers=_jwt_cookie(e["tech2"].id, role="admin"))
+    assert r.status_code == 200, r.text
+    db_session.refresh(e["ticket"])
+    assert e["ticket"].status == "RESOLVED_SUCCESS"
+
+
+def test_nota_del_log_nombra_el_equipo(db_session, escenario):
+    e = escenario
+    assignment_service.reassign_ticket(
+        db_session, e["ticket"].id, e["admin"].id, assigned_to_team="soporte", reason="pool")
+    log = db_session.query(StatusLog).filter_by(ticket_id=e["ticket"].id).order_by(StatusLog.id.desc()).first()
+    assert log.notes == f"Reasignado de {e['tech1'].full_name} a equipo soporte. pool"
+
+
+def test_reasignar_al_mismo_equipo_400(db_session, escenario):
+    e = escenario
+    assignment_service.reassign_ticket(
+        db_session, e["ticket"].id, e["admin"].id, assigned_to_team="soporte")
+    with pytest.raises(HTTPException) as exc:
+        assignment_service.reassign_ticket(
+            db_session, e["ticket"].id, e["admin"].id, assigned_to_team="soporte")
+    assert exc.value.status_code == 400
+
+
+def test_reasignado_a_equipo_lo_toma_el_pool(db_session, escenario):
+    e = escenario
+    assignment_service.reassign_ticket(
+        db_session, e["ticket"].id, e["admin"].id, assigned_to_team="soporte")
+    assignment_service.self_assign_ticket(db_session, e["ticket"].id, e["tech2"].id)
+    db_session.refresh(e["ticket"])
+    assert e["ticket"].assigned_to_user_id == e["tech2"].id
+    assert e["ticket"].status == "ASSIGNED"
 
 
 def test_api_reasignar_a_equipo_avisa_anterior_y_solicitante(client, db_session, fake_emit, escenario):
