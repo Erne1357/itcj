@@ -81,6 +81,10 @@ const TutorialUtils = {
         this.getStorage().removeItem(key);
     },
 
+    escape(str) {
+        return HelpdeskUtils.escapeHtml(str);
+    },
+
     /**
      * Muestra un modal con mensaje (reemplaza alert())
      */
@@ -104,11 +108,11 @@ const TutorialUtils = {
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header bg-${type === 'error' ? 'danger' : type === 'warning' ? 'warning' : 'info'} text-white">
-                            <h5 class="modal-title" id="tutorialMessageModalTitle">${title}</h5>
+                            <h5 class="modal-title" id="tutorialMessageModalTitle">${TutorialUtils.escape(title)}</h5>
                             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                         </div>
                         <div class="modal-body" id="tutorialMessageModalBody">
-                            ${message}
+                            ${TutorialUtils.escape(message)}
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Entendido</button>
@@ -145,11 +149,11 @@ const TutorialUtils = {
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title" id="tutorialConfirmModalTitle">${title}</h5>
+                            <h5 class="modal-title" id="tutorialConfirmModalTitle">${TutorialUtils.escape(title)}</h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                         </div>
                         <div class="modal-body" id="tutorialConfirmModalBody">
-                            ${message}
+                            ${TutorialUtils.escape(message)}
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="tutorialConfirmCancel">Cancelar</button>

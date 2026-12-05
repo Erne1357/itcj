@@ -18,6 +18,8 @@
 (function () {
     'use strict';
 
+    const esc = (v) => HelpdeskUtils.escapeHtml(v);
+
     // ==================== ESTADO GLOBAL ====================
     const AppState = {
         currentStep: 1,
@@ -166,10 +168,10 @@
                         <i class="fas fa-user-circle"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <div class="fw-bold text-primary">${user.full_name}</div>
-                        <div class="text-dark">${user.email || 'Sin email'}</div>
+                        <div class="fw-bold text-primary">${esc(user.full_name)}</div>
+                        <div class="text-dark">${esc(user.email || 'Sin email')}</div>
                         <small class="text-muted">
-                            <i class="fas fa-id-card me-1"></i>${user.username}
+                            <i class="fas fa-id-card me-1"></i>${esc(user.username)}
                         </small>
                     </div>
                 </div>
@@ -662,14 +664,14 @@
                         <i class="fas ${icon}"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <div class="fw-bold text-info">${group.name}</div>
-                        <div class="text-dark">${group.description || 'Sin descripción'}</div>
+                        <div class="fw-bold text-info">${esc(group.name)}</div>
+                        <div class="text-dark">${esc(group.description || 'Sin descripción')}</div>
                         <small class="text-muted">
-                            <i class="fas fa-laptop me-1"></i>${group.total_assigned} equipos
+                            <i class="fas fa-laptop me-1"></i>${esc(group.total_assigned)} equipos
                         </small>
                         <div class="mt-2">
-                            ${group.building ? `<span class="badge bg-light text-dark"><i class="fas fa-building me-1"></i>${group.building}</span>` : ''}
-                            ${group.floor ? `<span class="badge bg-light text-dark"><i class="fas fa-layer-group me-1"></i>Piso ${group.floor}</span>` : ''}
+                            ${group.building ? `<span class="badge bg-light text-dark"><i class="fas fa-building me-1"></i>${esc(group.building)}</span>` : ''}
+                            ${group.floor ? `<span class="badge bg-light text-dark"><i class="fas fa-layer-group me-1"></i>Piso ${esc(group.floor)}</span>` : ''}
                         </div>
                     </div>
                 </div>
@@ -807,16 +809,16 @@
                         <input class="form-check-input" type="checkbox" ${isSelected ? 'checked' : ''}>
                     </div>
                     <div class="equipment-icon me-3">
-                        <i class="${icon}"></i>
+                        <i class="${esc(icon)}"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <div class="fw-bold text-primary">${item.inventory_number}</div>
-                        <div class="text-dark">${item.brand || 'N/A'} ${item.model || ''}</div>
+                        <div class="fw-bold text-primary">${esc(item.inventory_number)}</div>
+                        <div class="text-dark">${esc(item.brand || 'N/A')} ${esc(item.model || '')}</div>
                         <small class="text-muted">
-                            <i class="fas fa-tag me-1"></i>${item.category?.name || 'Sin categoría'}
+                            <i class="fas fa-tag me-1"></i>${esc(item.category?.name || 'Sin categoría')}
                         </small>
                         <div class="mt-2">
-                            ${item.location_detail ? `<span class="badge bg-light text-dark"><i class="fas fa-map-marker-alt me-1"></i>${item.location_detail}</span>` : ''}
+                            ${item.location_detail ? `<span class="badge bg-light text-dark"><i class="fas fa-map-marker-alt me-1"></i>${esc(item.location_detail)}</span>` : ''}
                             ${this.getStatusBadge(item.status)}
                         </div>
                     </div>
@@ -908,7 +910,7 @@
                     badge.className = 'badge bg-success me-2 mb-2';
                     badge.innerHTML = `
                         <i class="fas fa-laptop me-1"></i>
-                        ${item.inventory_number}
+                        ${esc(item.inventory_number)}
                     `;
                     listDiv.appendChild(badge);
                 }
@@ -1039,23 +1041,23 @@
             const icon = this.getEquipmentIcon(item.category?.icon || 'fa-laptop');
 
             const ownerInfo = item.assigned_to_user
-                ? `<span class="badge bg-info"><i class="fas fa-user me-1"></i>${item.assigned_to_user.full_name}</span>`
+                ? `<span class="badge bg-info"><i class="fas fa-user me-1"></i>${esc(item.assigned_to_user.full_name)}</span>`
                 : `<span class="badge bg-secondary"><i class="fas fa-building me-1"></i>Global del Departamento</span>`;
 
             card.innerHTML = `
                 <div class="d-flex align-items-start">
                     <div class="equipment-icon me-3">
-                        <i class="${icon}"></i>
+                        <i class="${esc(icon)}"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <div class="fw-bold text-primary">${item.inventory_number}</div>
-                        <div class="text-dark">${item.brand || 'N/A'} ${item.model || ''}</div>
+                        <div class="fw-bold text-primary">${esc(item.inventory_number)}</div>
+                        <div class="text-dark">${esc(item.brand || 'N/A')} ${esc(item.model || '')}</div>
                         <small class="text-muted">
-                            <i class="fas fa-tag me-1"></i>${item.category?.name || 'Sin categoría'}
+                            <i class="fas fa-tag me-1"></i>${esc(item.category?.name || 'Sin categoría')}
                         </small>
                         <div class="mt-2">
                             ${ownerInfo}
-                            ${item.location_detail ? `<span class="badge bg-light text-dark"><i class="fas fa-map-marker-alt me-1"></i>${item.location_detail}</span>` : ''}
+                            ${item.location_detail ? `<span class="badge bg-light text-dark"><i class="fas fa-map-marker-alt me-1"></i>${esc(item.location_detail)}</span>` : ''}
                         </div>
                     </div>
                     <div class="ms-2">
@@ -1086,7 +1088,7 @@
                 'PENDING_ASSIGNMENT': { class: 'info', text: 'Pendiente' }
             };
             const config = statusMap[status] || { class: 'secondary', text: status };
-            return `<span class="badge bg-${config.class}">${config.text}</span>`;
+            return `<span class="badge bg-${config.class}">${esc(config.text)}</span>`;
         },
 
         selectEquipmentInModal(item) {
@@ -1119,12 +1121,12 @@
             const owner = document.getElementById('preview-equipment-owner');
             const location = document.getElementById('preview-equipment-location');
 
-            icon.innerHTML = `<i class="${this.getEquipmentIcon(item.category?.icon)} fa-2x text-success"></i>`;
+            icon.innerHTML = `<i class="${esc(this.getEquipmentIcon(item.category?.icon))} fa-2x text-success"></i>`;
             number.textContent = item.inventory_number;
             info.textContent = `${item.brand || 'N/A'} ${item.model || ''}`.trim();
 
             if (item.assigned_to_user) {
-                owner.innerHTML = `<i class="fas fa-user me-1"></i>${item.assigned_to_user.full_name}`;
+                owner.innerHTML = `<i class="fas fa-user me-1"></i>${esc(item.assigned_to_user.full_name)}`;
             } else {
                 owner.innerHTML = `<i class="fas fa-building me-1"></i>Global del Departamento`;
             }
@@ -1367,13 +1369,13 @@
                     if (!response.ok) {
                         const error = await response.json();
                         if (error.error === 'ticket_creation_restricted') {
-                            HelpdeskUtils.showToast(error.message, 'error');
+                            HelpdeskUtils.showToast(HelpdeskUtils.errorMessage(error, 'Error al crear ticket'), 'error');
                             setTimeout(() => {
                                 window.HelpdeskPage.navigate('/help-desk/user/my-tickets');
                             }, 3000);
                             return;
                         }
-                        throw new Error(error.message || 'Error al crear ticket');
+                        throw new Error(HelpdeskUtils.errorMessage(error, 'Error al crear ticket'));
                     }
 
                     HelpdeskUtils.showToast(
@@ -1492,7 +1494,7 @@
                     <div class="col-12">
                         <div class="alert alert-info">
                             <strong><i class="fas fa-user-circle me-2"></i>Solicitante:</strong><br>
-                            ${RequesterSelection.selectedRequester.full_name} (${RequesterSelection.selectedRequester.username})
+                            ${esc(RequesterSelection.selectedRequester.full_name)} (${esc(RequesterSelection.selectedRequester.username)})
                             <br>
                             <small>Este ticket aparecerá en la sección "Mis Tickets" del usuario seleccionado</small>
                         </div>
@@ -1511,7 +1513,7 @@
                 summary += `
                     <div class="col-md-6">
                         <strong><i class="fas fa-tag me-2 text-muted"></i>Categoría:</strong><br>
-                        <span class="badge bg-secondary">${category.name}</span>
+                        <span class="badge bg-secondary">${esc(category.name)}</span>
                     </div>
                 `;
             }
@@ -1520,8 +1522,8 @@
                 summary += `
                     <div class="col-12">
                         <strong><i class="fas fa-laptop me-2 text-muted"></i>Equipo:</strong><br>
-                        <span class="badge bg-info">${AppState.equipment.selected.inventory_number}</span>
-                        <span class="text-muted">- ${AppState.equipment.selected.brand} ${AppState.equipment.selected.model}</span>
+                        <span class="badge bg-info">${esc(AppState.equipment.selected.inventory_number)}</span>
+                        <span class="text-muted">- ${esc(AppState.equipment.selected.brand)} ${esc(AppState.equipment.selected.model)}</span>
                     </div>
                 `;
             }
@@ -1532,7 +1534,7 @@
                     <strong><i class="fas fa-camera me-2 text-muted"></i>Foto adjunta:</strong><br>
                     <span class="badge bg-success">
                         <i class="fas fa-check-circle me-1"></i>
-                        ${photoFile.name} (${PhotoUpload.formatFileSize(photoFile.size)})
+                        ${esc(photoFile.name)} (${PhotoUpload.formatFileSize(photoFile.size)})
                     </span>
                 </div>
             `;
@@ -1540,11 +1542,11 @@
             summary += `
                     <div class="col-12">
                         <strong><i class="fas fa-heading me-2 text-muted"></i>Título:</strong><br>
-                        ${formData.title}
+                        ${esc(formData.title)}
                     </div>
                     <div class="col-12">
                         <strong><i class="fas fa-align-left me-2 text-muted"></i>Descripción:</strong><br>
-                        <p class="mb-0">${formData.description}</p>
+                        <p class="mb-0">${esc(formData.description)}</p>
                     </div>
                     <div class="col-md-6">
                         <strong><i class="fas fa-exclamation-circle me-2 text-muted"></i>Prioridad:</strong><br>
@@ -1556,7 +1558,7 @@
                 summary += `
                     <div class="col-md-6">
                         <strong><i class="fas fa-map-marker-alt me-2 text-muted"></i>Ubicación:</strong><br>
-                        ${formData.location}
+                        ${esc(formData.location)}
                     </div>
                 `;
             }
@@ -1565,7 +1567,7 @@
                 summary += `
                     <div class="col-md-6">
                         <strong><i class="fas fa-file-alt me-2 text-muted"></i>Folio de Oficio:</strong><br>
-                        ${formData.office_folio}
+                        ${esc(formData.office_folio)}
                     </div>
                 `;
             }
@@ -1809,11 +1811,11 @@
                     inputHTML = `
                         <div class="form-check">
                             <input type="checkbox" class="form-check-input custom-field-input"
-                                   id="custom_${field.key}" name="custom_${field.key}"
-                                   data-field-key="${field.key}"
+                                   id="custom_${esc(field.key)}" name="custom_${esc(field.key)}"
+                                   data-field-key="${esc(field.key)}"
                                    ${shouldBeRequired ? 'required' : ''}>
-                            <label class="form-check-label" for="custom_${field.key}">
-                                ${field.label}
+                            <label class="form-check-label" for="custom_${esc(field.key)}">
+                                ${esc(field.label)}
                                 ${field.required ? '<span class="text-danger">*</span>' : ''}
                             </label>
                         </div>
@@ -1822,31 +1824,31 @@
 
                 case 'text':
                     inputHTML = `
-                        <label for="custom_${field.key}" class="sitec-form-label ${field.required ? 'required' : ''}">
-                            ${field.label}
+                        <label for="custom_${esc(field.key)}" class="sitec-form-label ${field.required ? 'required' : ''}">
+                            ${esc(field.label)}
                         </label>
                         <input type="text" class="form-control sitec-form-control custom-field-input"
-                               id="custom_${field.key}" name="custom_${field.key}"
-                               data-field-key="${field.key}"
+                               id="custom_${esc(field.key)}" name="custom_${esc(field.key)}"
+                               data-field-key="${esc(field.key)}"
                                ${shouldBeRequired ? 'required' : ''}
-                               ${field.validation?.minLength ? `minlength="${field.validation.minLength}"` : ''}
-                               ${field.validation?.maxLength ? `maxlength="${field.validation.maxLength}"` : ''}>
+                               ${field.validation?.minLength ? `minlength="${esc(field.validation.minLength)}"` : ''}
+                               ${field.validation?.maxLength ? `maxlength="${esc(field.validation.maxLength)}"` : ''}>
                         <div class="invalid-feedback">Este campo es obligatorio</div>
                     `;
                     break;
 
                 case 'textarea':
                     inputHTML = `
-                        <label for="custom_${field.key}" class="sitec-form-label ${field.required ? 'required' : ''}">
-                            ${field.label}
+                        <label for="custom_${esc(field.key)}" class="sitec-form-label ${field.required ? 'required' : ''}">
+                            ${esc(field.label)}
                         </label>
                         <textarea class="form-control sitec-form-control custom-field-input"
-                                  id="custom_${field.key}" name="custom_${field.key}"
-                                  data-field-key="${field.key}"
+                                  id="custom_${esc(field.key)}" name="custom_${esc(field.key)}"
+                                  data-field-key="${esc(field.key)}"
                                   rows="4"
                                   ${shouldBeRequired ? 'required' : ''}
-                                  ${field.validation?.minLength ? `minlength="${field.validation.minLength}"` : ''}
-                                  ${field.validation?.maxLength ? `maxlength="${field.validation.maxLength}"` : ''}></textarea>
+                                  ${field.validation?.minLength ? `minlength="${esc(field.validation.minLength)}"` : ''}
+                                  ${field.validation?.maxLength ? `maxlength="${esc(field.validation.maxLength)}"` : ''}></textarea>
                         <div class="invalid-feedback">Este campo es obligatorio</div>
                     `;
                     break;
@@ -1854,15 +1856,15 @@
                 case 'select': {
                     const selectOptions = field.options || [];
                     inputHTML = `
-                        <label for="custom_${field.key}" class="sitec-form-label ${field.required ? 'required' : ''}">
-                            ${field.label}
+                        <label for="custom_${esc(field.key)}" class="sitec-form-label ${field.required ? 'required' : ''}">
+                            ${esc(field.label)}
                         </label>
                         <select class="form-select sitec-form-control custom-field-input"
-                                id="custom_${field.key}" name="custom_${field.key}"
-                                data-field-key="${field.key}"
+                                id="custom_${esc(field.key)}" name="custom_${esc(field.key)}"
+                                data-field-key="${esc(field.key)}"
                                 ${shouldBeRequired ? 'required' : ''}>
                             <option value="">Selecciona una opción...</option>
-                            ${selectOptions.map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
+                            ${selectOptions.map(opt => `<option value="${esc(opt.value)}">${esc(opt.label)}</option>`).join('')}
                         </select>
                         <div class="invalid-feedback">Por favor selecciona una opción</div>
                     `;
@@ -1873,19 +1875,19 @@
                     const radioOptions = field.options || [];
                     inputHTML = `
                         <label class="sitec-form-label ${field.required ? 'required' : ''}">
-                            ${field.label}
+                            ${esc(field.label)}
                         </label>
                         <div class="custom-field-radio-group">
                             ${radioOptions.map(opt => `
                                 <div class="form-check">
                                     <input type="radio" class="form-check-input custom-field-input"
-                                           id="custom_${field.key}_${opt.value}"
-                                           name="custom_${field.key}"
-                                           value="${opt.value}"
-                                           data-field-key="${field.key}"
+                                           id="custom_${esc(field.key)}_${esc(opt.value)}"
+                                           name="custom_${esc(field.key)}"
+                                           value="${esc(opt.value)}"
+                                           data-field-key="${esc(field.key)}"
                                            ${shouldBeRequired ? 'required' : ''}>
-                                    <label class="form-check-label" for="custom_${field.key}_${opt.value}">
-                                        ${opt.label}
+                                    <label class="form-check-label" for="custom_${esc(field.key)}_${esc(opt.value)}">
+                                        ${esc(opt.label)}
                                     </label>
                                 </div>
                             `).join('')}
@@ -1898,15 +1900,15 @@
                 case 'file': {
                     const validationDesc = field.validation?.description || '';
                     inputHTML = `
-                        <label for="custom_${field.key}" class="sitec-form-label ${field.required ? 'required' : ''}">
-                            ${field.label}
+                        <label for="custom_${esc(field.key)}" class="sitec-form-label ${field.required ? 'required' : ''}">
+                            ${esc(field.label)}
                         </label>
                         <input type="file" class="form-control sitec-form-control custom-field-input"
-                               id="custom_${field.key}" name="custom_${field.key}"
-                               data-field-key="${field.key}"
+                               id="custom_${esc(field.key)}" name="custom_${esc(field.key)}"
+                               data-field-key="${esc(field.key)}"
                                ${shouldBeRequired ? 'required' : ''}
-                               accept="${field.validation?.allowedExtensions?.map(ext => '.' + ext).join(',') || ''}">
-                        ${validationDesc ? `<small class="form-text text-muted">${validationDesc}</small>` : ''}
+                               accept="${esc(field.validation?.allowedExtensions?.map(ext => '.' + ext).join(',') || '')}">
+                        ${validationDesc ? `<small class="form-text text-muted">${esc(validationDesc)}</small>` : ''}
                         <div class="invalid-feedback">Por favor selecciona un archivo</div>
                     `;
                     break;
@@ -2114,17 +2116,17 @@
                     displayValue = values[field.key] ? 'Sí' : 'No';
                 } else if (field.type === 'select' || field.type === 'radio') {
                     const option = field.options?.find(opt => opt.value === values[field.key]);
-                    displayValue = option ? option.label : values[field.key];
+                    displayValue = esc(option ? option.label : values[field.key]);
                 } else if (field.type === 'file') {
                     const file = files[field.key];
-                    displayValue = file ? `<span class="badge bg-success"><i class="fas fa-file me-1"></i>${file.name}</span>` : 'No adjuntado';
+                    displayValue = file ? `<span class="badge bg-success"><i class="fas fa-file me-1"></i>${esc(file.name)}</span>` : 'No adjuntado';
                 } else {
-                    displayValue = values[field.key] || '-';
+                    displayValue = esc(values[field.key] || '-');
                 }
 
                 html += `
                     <div class="col-md-6">
-                        <strong><i class="fas fa-chevron-right me-2 text-muted"></i>${field.label}:</strong><br>
+                        <strong><i class="fas fa-chevron-right me-2 text-muted"></i>${esc(field.label)}:</strong><br>
                         ${displayValue}
                     </div>
                 `;

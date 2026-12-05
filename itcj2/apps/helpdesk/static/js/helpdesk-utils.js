@@ -316,7 +316,7 @@ function getPriorityBadge(priority) {
 
     const config = priorityMap[priority] || priorityMap['MEDIA'];
     return `<span class="badge ${config.class} ${config.pulse ? 'priority-pulse' : ''}">
-        <i class="fas ${config.icon} me-1"></i>${priority}
+        <i class="fas ${config.icon} me-1"></i>${escapeHtml(priority)}
     </span>`;
 }
 
@@ -367,7 +367,7 @@ function showEmpty(elementId, message = 'No hay tickets disponibles') {
     element.innerHTML = `
         <div class="text-center py-5">
             <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
-            <p class="text-muted">${message}</p>
+            <p class="text-muted">${escapeHtml(message)}</p>
         </div>
     `;
 }
@@ -548,10 +548,10 @@ function renderCollaborators(collaborators) {
     return collaborators.map(c => `
         <div class="d-flex align-items-center gap-2 mb-2">
             ${roleIcons[c.collaboration_role] || '<i class="fas fa-user"></i>'}
-            <strong>${c.user.name}</strong>
-            <span class="badge bg-light text-dark">${roleLabels[c.collaboration_role] || c.collaboration_role}</span>
+            <strong>${escapeHtml(c.user.name)}</strong>
+            <span class="badge bg-light text-dark">${escapeHtml(roleLabels[c.collaboration_role] || c.collaboration_role)}</span>
             ${c.time_invested_minutes ?
-                `<small class="text-muted">(${c.time_invested_minutes} min)</small>`
+                `<small class="text-muted">(${escapeHtml(c.time_invested_minutes)} min)</small>`
                 : ''}
         </div>
     `).join('');

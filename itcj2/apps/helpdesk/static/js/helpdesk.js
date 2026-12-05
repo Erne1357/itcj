@@ -20,7 +20,7 @@ async function pedirAyuda() {
             window.location.href = data.redirect;
         } else {
             const errorData = await response.json();
-            throw new Error(errorData.error || errorData.message || 'Error en la redirección');
+            throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error en la redirección'));
         }
     } catch (error) {
         console.error('Error:', error);
@@ -318,7 +318,7 @@ function mostrarNotificacion(mensaje, tipo = 'success') {
     notif.className = `alert alert-${tipo} alert-dismissible fade show position-fixed`;
     notif.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
     notif.innerHTML = `
-        ${mensaje}
+        ${HelpdeskUtils.escapeHtml(mensaje)}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
     document.body.appendChild(notif);

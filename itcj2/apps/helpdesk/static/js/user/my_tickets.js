@@ -162,7 +162,7 @@
         // Clases hd-ticket-card (estilo unificado) + ticket-card (hook que el
         // tutorial usa en attachTo). Incluye un .btn-primary como ancla del paso.
         container.innerHTML = `
-            <a class="hd-ticket-card ticket-card" href="/help-desk/user/tickets/${t.id}?from=my_tickets&tutorial=true">
+            <a class="hd-ticket-card ticket-card" href="/help-desk/user/tickets/${encodeURIComponent(t.id)}?from=my_tickets&tutorial=true">
               <div class="row g-3">
                 <div class="col-md-9">
                   <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
@@ -177,7 +177,7 @@
                   <div class="hd-ticket-card__label">Estado</div>
                   <div class="mb-2">${HelpdeskUtils.getStatusBadge(t.status)}</div>
                   <div class="mt-2 d-flex flex-column gap-2" onclick="event.stopPropagation()">
-                    <a class="btn btn-primary btn-sm w-100" href="/help-desk/user/tickets/${t.id}?from=my_tickets&tutorial=true">
+                    <a class="btn btn-primary btn-sm w-100" href="/help-desk/user/tickets/${encodeURIComponent(t.id)}?from=my_tickets&tutorial=true">
                       <i class="fas fa-eye me-1"></i>Abrir
                     </a>
                   </div>
