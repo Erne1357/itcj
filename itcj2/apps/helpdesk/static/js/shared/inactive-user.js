@@ -150,7 +150,7 @@
                     return;
                 }
 
-                if (!res.ok) throw new Error((data && data.error) || 'Error al crear usuario');
+                if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al crear usuario'));
 
                 const newUser = data.data;
                 bsModal().hide();
