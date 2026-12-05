@@ -79,7 +79,7 @@
             'closed':    { label: 'Cerrado',   cls: 'bg-dark' },
             'canceled':  { label: 'Cancelado', cls: 'bg-warning text-dark' },
         };
-        const s = stageMap[stage] || { label: escapeHtml(stage || '—'), cls: 'bg-secondary' };
+        const s = stageMap[stage] || { label: stage || '—', cls: 'bg-secondary' };
         return '<span class="badge ' + s.cls + ' small">' + escapeHtml(s.label) + '</span>';
     }
 
@@ -229,7 +229,7 @@
         const pct = (typeof s.progress_pct === 'number') ? s.progress_pct : 0;
 
         return `
-            <div class="status-row ${inactiveCls}" data-id="${s.id}">
+            <div class="status-row ${inactiveCls}" data-id="${Number(s.id)}">
                 <span class="drag-handle" title="Arrastrar para reordenar">
                     <i class="fas fa-grip-vertical"></i>
                 </span>
@@ -260,10 +260,10 @@
                 <div class="status-row-actions">
                     <div class="form-check form-switch mb-0" title="${s.is_active ? 'Desactivar' : 'Activar'}">
                         <input class="form-check-input status-toggle" type="checkbox"
-                               data-id="${s.id}" ${s.is_active ? 'checked' : ''}>
+                               data-id="${Number(s.id)}" ${s.is_active ? 'checked' : ''}>
                     </div>
                     <button class="btn btn-sm btn-outline-secondary status-btn-edit" title="Editar presentación"
-                            data-id="${s.id}">
+                            data-id="${Number(s.id)}">
                         <i class="fas fa-pencil-alt"></i>
                     </button>
                 </div>

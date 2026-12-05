@@ -131,7 +131,7 @@ const WarehouseProducts = (function () {
             });
             if (!res.ok) {
                 const err = await res.json();
-                throw new Error(err.detail?.message || err.detail || 'Error al guardar');
+                throw new Error(HelpdeskUtils.errorMessage(err, 'Error al guardar'));
             }
             bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
             HelpdeskUtils.showToast('Producto guardado.', 'success');

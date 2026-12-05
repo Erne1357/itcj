@@ -162,10 +162,7 @@
             // Formato de error del proyecto: {"error": {...}, "status": N}
             // (itcj2/main.py::http_exception_handler) — NO {"detail": ...}.
             if (!res.ok || !json.success) {
-                const errObj = json && json.error;
-                const msg = (errObj && typeof errObj === 'object' && errObj.message)
-                    || (typeof errObj === 'string' ? errObj : null)
-                    || `No se pudo cargar el ticket (HTTP ${res.status}).`;
+                const msg = HelpdeskUtils.errorMessage(json, `No se pudo cargar el ticket (HTTP ${res.status}).`);
                 throw new Error(msg);
             }
             render(json.data);

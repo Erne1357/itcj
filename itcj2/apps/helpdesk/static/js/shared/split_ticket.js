@@ -298,7 +298,7 @@
                 ${HelpdeskUtils.getStatusBadge(t.status)}
                 ${HelpdeskUtils.getAreaBadge(t.area)}
                 ${t.category ? `<span class="badge bg-secondary">${escapeHtml(t.category.name)}</span>` : ''}
-                ${HelpdeskUtils.getPriorityBadge(escapeHtml(t.priority))}
+                ${HelpdeskUtils.getPriorityBadge(t.priority)}
             </div>
             <div class="fw-semibold mb-1">${escapeHtml(t.title)}</div>
             <div class="hd-split-original__desc small">${escapeHtml(t.description)}</div>
@@ -665,7 +665,7 @@
                 }
             } else {
                 const message = await fetchApiError(response, 'No se pudo partir el ticket');
-                HelpdeskUtils.showToast(escapeHtml(message), 'error');
+                HelpdeskUtils.showToast(message, 'error');
             }
         } catch (error) {
             console.error('Error al partir ticket:', error);
@@ -687,7 +687,7 @@
         if (result) {
             const folios = ((result.data && result.data.tickets) || []).map(t => t.ticket_number).join(', ');
             const message = `${result.message || 'Ticket partido'}${folios ? `. Nuevos: ${folios}` : ''}`;
-            HelpdeskUtils.showToast(escapeHtml(message), 'success');
+            HelpdeskUtils.showToast(message, 'success');
         } else {
             HelpdeskUtils.showToast(
                 'El servidor respondió con un formato inesperado: la división pudo haberse aplicado. Recargando las listas para confirmar.',

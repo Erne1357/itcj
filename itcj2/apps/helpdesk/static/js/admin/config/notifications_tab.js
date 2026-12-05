@@ -74,7 +74,8 @@
     async function apiErrorDetail(res, fallback) {
         try {
             const d = await res.json();
-            return d;
+            // El handler global envuelve el detail: {"error": {error, message, lineno}, "status"}.
+            return (d && d.error && typeof d.error === 'object') ? d.error : d;
         } catch (_) {
             return { error: fallback };
         }
@@ -272,7 +273,7 @@
             : '';
 
         return `
-            <div class="notification-card ${inactiveCls}" data-id="${t.id}">
+            <div class="notification-card ${inactiveCls}" data-id="${Number(t.id)}">
                 <div class="notification-card-header">
                     <span class="notification-code">${escapeHtml(t.code)}</span>
                     <span class="flex-grow-1 fw-semibold small">${escapeHtml(t.name)}</span>
@@ -280,12 +281,12 @@
                     ${!t.is_active ? '<span class="badge bg-warning text-dark small">Inactiva</span>' : ''}
                     <div class="form-check form-switch mb-0 ms-auto me-1" title="${t.is_active ? 'Desactivar' : 'Activar'}">
                         <input class="form-check-input notif-toggle" type="checkbox"
-                               data-id="${t.id}" ${t.is_active ? 'checked' : ''}>
+                               data-id="${Number(t.id)}" ${t.is_active ? 'checked' : ''}>
                     </div>
-                    <button class="btn btn-sm btn-outline-secondary notif-btn-preview" data-id="${t.id}" title="Vista previa rápida">
+                    <button class="btn btn-sm btn-outline-secondary notif-btn-preview" data-id="${Number(t.id)}" title="Vista previa rápida">
                         <i class="fas fa-eye"></i>
                     </button>
-                    <button class="btn btn-sm btn-outline-primary notif-btn-edit" data-id="${t.id}" title="Editar plantilla">
+                    <button class="btn btn-sm btn-outline-primary notif-btn-edit" data-id="${Number(t.id)}" title="Editar plantilla">
                         <i class="fas fa-pencil-alt"></i>
                     </button>
                 </div>
@@ -586,7 +587,7 @@
                         showSyntaxError(modal, errData.message || 'Sintaxis Jinja inválida', errData.lineno || null);
                         return;
                     }
-                    const msg = errData.message || errData.error || errData.detail || 'Error al guardar plantilla';
+                    const msg = HelpdeskUtils.errorMessage(errData, 'Error al guardar plantilla');
                     HelpdeskUtils.showToast(String(msg), 'error');
                     return;
                 }

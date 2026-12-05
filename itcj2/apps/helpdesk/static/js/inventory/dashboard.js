@@ -21,7 +21,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || 'Error al cargar estadísticas');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error al cargar estadísticas'));
             }
 
             const result = await response.json();
@@ -50,7 +50,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || 'Error al cargar alertas');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error al cargar alertas'));
             }
 
             const result = await response.json();
@@ -72,11 +72,11 @@
             }
 
             container.innerHTML = alerts.map(alert => `
-            <div class="alert alert-${alert.type} alert-dismissible fade show" role="alert">
-                <i class="${alert.icon} me-2"></i>
-                <strong>${alert.title}</strong><br>
-                <small>${alert.message}</small>
-                ${alert.action ? `<br><a href="${alert.action}" class="alert-link">Ver detalles →</a>` : ''}
+            <div class="alert alert-${HelpdeskUtils.escapeHtml(alert.type)} alert-dismissible fade show" role="alert">
+                <i class="${HelpdeskUtils.escapeHtml(alert.icon)} me-2"></i>
+                <strong>${HelpdeskUtils.escapeHtml(alert.title)}</strong><br>
+                <small>${HelpdeskUtils.escapeHtml(alert.message)}</small>
+                ${alert.action ? `<br><a href="${HelpdeskUtils.escapeHtml(alert.action)}" class="alert-link">Ver detalles →</a>` : ''}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         `).join('');
@@ -99,7 +99,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || 'Error al cargar gráfica');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error al cargar gráfica'));
             }
 
             const result = await response.json();
@@ -161,7 +161,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || 'Error al cargar gráfica');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error al cargar gráfica'));
             }
 
             const result = await response.json();
@@ -223,7 +223,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || 'Error al cargar actividad');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error al cargar actividad'));
             }
 
             const result = await response.json();
@@ -260,19 +260,19 @@
                     </td>
                     <td>
                         <span class="badge bg-${eventBadge.color}">
-                            ${activity.event_description}
+                            ${HelpdeskUtils.escapeHtml(activity.event_description)}
                         </span>
                     </td>
                     <td>
-                        <a href="/help-desk/inventory/items/${activity.item.id}">
-                            ${activity.item.display_name}
+                        <a href="/help-desk/inventory/items/${Number(activity.item.id)}">
+                            ${HelpdeskUtils.escapeHtml(activity.item.display_name)}
                         </a>
                     </td>
                     <td>
-                        <small>${activity.performed_by.full_name}</small>
+                        <small>${HelpdeskUtils.escapeHtml(activity.performed_by.full_name)}</small>
                     </td>
                     <td>
-                        <small class="text-muted">${activity.notes || '-'}</small>
+                        <small class="text-muted">${HelpdeskUtils.escapeHtml(activity.notes || '-')}</small>
                     </td>
                 </tr>
             `;
@@ -301,7 +301,7 @@
     }
 
     function showError(message) {
-        showToast(message, 'error');
+        HelpdeskUtils.showToast(message, 'error');
     }
 
     // ==================== HTMX PAGE LIFECYCLE ====================

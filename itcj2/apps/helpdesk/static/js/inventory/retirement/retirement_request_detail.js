@@ -134,7 +134,7 @@
             const item = ri.item || {};
             const dept = item.department ? escapeHtml(item.department.name) : '—';
             const removeBtn = isDraft
-                ? `<button class="btn btn-sm btn-outline-danger py-0 px-1 remove-item-btn" data-item-id="${ri.id}">
+                ? `<button class="btn btn-sm btn-outline-danger py-0 px-1 remove-item-btn" data-item-id="${Number(ri.id)}">
                     <i class="fas fa-trash-alt"></i>
                    </button>`
                 : '';
@@ -331,7 +331,7 @@
             let detailText = ic.label;
 
             if (sig.status === 'APPROVED' || sig.status === 'REJECTED') {
-                const who  = sig.signed_by ? escapeHtml(sig.signed_by.full_name) : '—';
+                const who  = sig.signed_by ? sig.signed_by.full_name : '—';
                 const when = fmtDate(sig.signed_at);
                 detailText = `${escapeHtml(who)} — ${escapeHtml(when)}`;
             } else if (sig.status === 'PENDING') {
@@ -348,7 +348,7 @@
                 </div>
                 <div>
                     <div class="fw-bold" style="font-size:.8rem;">
-                        Paso ${sig.step} — ${escapeHtml(sig.position_title)}
+                        Paso ${Number(sig.step)} — ${escapeHtml(sig.position_title)}
                     </div>
                     <small class="text-muted">${detailText}</small>
                     ${notesHtml}
@@ -395,14 +395,14 @@
             });
             const json = await res.json();
             if (json.success) {
-                showToast(json.message || 'Solicitud actualizada', 'success');
+                HelpdeskUtils.showToast(json.message || 'Solicitud actualizada', 'success');
                 await loadRequest();
             } else {
-                const msg = json.error || json.detail || 'Error al procesar la firma';
-                showToast(msg, 'error');
+                const msg = HelpdeskUtils.errorMessage(json, 'Error al procesar la firma');
+                HelpdeskUtils.showToast(msg, 'error');
             }
         } catch (_) {
-            showToast('Error de conexión', 'error');
+            HelpdeskUtils.showToast('Error de conexión', 'error');
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -420,7 +420,7 @@
             const items = data.data || [];
             el.addItemResults.innerHTML = items.map(item => {
                 const serial = item.itcj_serial || item.supplier_serial || '—';
-                return `<div class="search-result-item" data-id="${item.id}"
+                return `<div class="search-result-item" data-id="${Number(item.id)}"
                              data-number="${escapeHtml(item.inventory_number)}" style="cursor:pointer; padding:.4rem .75rem; border-bottom:1px solid #f0f0f0;">
                     <span class="fw-bold">${escapeHtml(item.inventory_number)}</span>
                     <span class="text-muted small ms-1">${escapeHtml(item.brand || '')} ${escapeHtml(item.model || '')}</span>
@@ -452,10 +452,10 @@
                 },
                 body: JSON.stringify(extra),
             });
-            if (!res.ok) { const e = await res.json(); throw new Error(e.detail || e.error || `Error en ${action}`); }
+            if (!res.ok) { const e = await res.json(); throw new Error(HelpdeskUtils.errorMessage(e, `Error en ${action}`)); }
             closeConfirmModal();
             loadRequest();
-        } catch (err) { showToast(err.message, 'error'); }
+        } catch (err) { HelpdeskUtils.showToast(err.message, 'error'); }
     }
 
     async function removeItem(retirementItemId) {
@@ -465,9 +465,9 @@
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
             });
-            if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Error'); }
+            if (!res.ok) { const e = await res.json(); throw new Error(HelpdeskUtils.errorMessage(e, 'Error')); }
             loadRequest();
-        } catch (err) { showToast(err.message, 'error'); }
+        } catch (err) { HelpdeskUtils.showToast(err.message, 'error'); }
     }
 
     // ── Modal de confirmación ─────────────────────────────────────────────────
@@ -552,7 +552,7 @@
             el.btnRejectSign.addEventListener('click', () => {
                 const notes = el.signingNotes ? el.signingNotes.value.trim() : '';
                 if (!notes) {
-                    showToast('Debes indicar el motivo del rechazo en el campo de observaciones', 'warning');
+                    HelpdeskUtils.showToast('Debes indicar el motivo del rechazo en el campo de observaciones', 'warning');
                     if (el.signingNotes) el.signingNotes.focus();
                     return;
                 }
@@ -599,7 +599,7 @@
                             notes_map: _notes ? { [pendingAddItemId]: _notes } : {}
                         }),
                     });
-                    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Error'); }
+                    if (!res.ok) { const e = await res.json(); throw new Error(HelpdeskUtils.errorMessage(e, 'Error')); }
                     pendingAddItemId = null;
                     if (el.addItemSearch)   el.addItemSearch.value  = '';
                     if (el.addItemNotes)    el.addItemNotes.value   = '';
@@ -607,7 +607,7 @@
                     const panel = document.getElementById('add-item-panel');
                     if (panel) bootstrap.Collapse.getOrCreateInstance(panel).hide();
                     loadRequest();
-                } catch (err) { showToast(err.message, 'error'); }
+                } catch (err) { HelpdeskUtils.showToast(err.message, 'error'); }
             });
         }
 
@@ -638,7 +638,7 @@
         if (el.btnUploadDoc) {
             el.btnUploadDoc.addEventListener('click', async () => {
                 const file = el.docFileInput ? el.docFileInput.files[0] : null;
-                if (!file) { showToast('Selecciona un archivo primero', 'warning'); return; }
+                if (!file) { HelpdeskUtils.showToast('Selecciona un archivo primero', 'warning'); return; }
                 const fd = new FormData();
                 fd.append('file', file);
                 try {
@@ -647,9 +647,9 @@
                         headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
                         body: fd,
                     });
-                    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Error'); }
+                    if (!res.ok) { const e = await res.json(); throw new Error(HelpdeskUtils.errorMessage(e, 'Error')); }
                     loadRequest();
-                } catch (err) { showToast(err.message, 'error'); }
+                } catch (err) { HelpdeskUtils.showToast(err.message, 'error'); }
             });
         }
 

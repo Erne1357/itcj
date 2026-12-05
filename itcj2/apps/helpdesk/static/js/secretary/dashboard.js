@@ -168,30 +168,30 @@
             const statusColor = getEquipmentStatusColor(item.status);
             return `
                 <div class="inventory-item-card border-bottom p-3 cursor-pointer hover-bg-light"
-                     onclick="viewInventoryItem(${item.id})" title="Click para ver detalles del equipo">
+                     onclick="viewInventoryItem(${Number(item.id)})" title="Click para ver detalles del equipo">
                     <div class="d-flex align-items-start gap-3">
-                        <div class="equipment-icon-dashboard"><i class="${icon}"></i></div>
+                        <div class="equipment-icon-dashboard"><i class="${HelpdeskUtils.escapeHtml(icon)}"></i></div>
                         <div class="flex-grow-1">
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <div>
-                                    <div class="fw-bold text-primary mb-1">${item.inventory_number || 'N/A'}</div>
-                                    <h6 class="mb-2">${item.brand || 'N/A'} ${item.model || ''}</h6>
+                                    <div class="fw-bold text-primary mb-1">${HelpdeskUtils.escapeHtml(item.inventory_number || 'N/A')}</div>
+                                    <h6 class="mb-2">${HelpdeskUtils.escapeHtml(item.brand || 'N/A')} ${HelpdeskUtils.escapeHtml(item.model)}</h6>
                                 </div>
-                                <span class="badge ${statusColor}">${item.status || 'UNKNOWN'}</span>
+                                <span class="badge ${statusColor}">${HelpdeskUtils.escapeHtml(item.status || 'UNKNOWN')}</span>
                             </div>
                             <div class="mb-2">
-                                <span class="badge bg-info"><i class="fas fa-tag me-1"></i>${item.category?.name || 'Sin categoría'}</span>
+                                <span class="badge bg-info"><i class="fas fa-tag me-1"></i>${HelpdeskUtils.escapeHtml(item.category?.name || 'Sin categoría')}</span>
                             </div>
                             ${item.assigned_to ? `
                                 <div class="mb-2">
                                     <small class="text-muted d-block">Asignado a:</small>
-                                    <strong><i class="fas fa-user me-1"></i>${item.assigned_to.name}</strong>
+                                    <strong><i class="fas fa-user me-1"></i>${HelpdeskUtils.escapeHtml(item.assigned_to.name)}</strong>
                                 </div>` : `
                                 <div class="mb-2">
                                     <span class="badge bg-secondary"><i class="fas fa-building me-1"></i>Disponible</span>
                                 </div>`}
                             ${item.location_detail ? `
-                                <div><small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>${item.location_detail}</small></div>` : ''}
+                                <div><small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>${HelpdeskUtils.escapeHtml(item.location_detail)}</small></div>` : ''}
                         </div>
                         <div class="d-flex align-items-center"><i class="fas fa-chevron-right text-muted"></i></div>
                     </div>
@@ -234,7 +234,7 @@
                 ? '<p class="text-muted text-center">No hay datos</p>'
                 : sortedCategories.map(([cat, count]) => `
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-truncate" style="max-width: 70%;">${cat}</span><strong>${count}</strong>
+                        <span class="text-truncate" style="max-width: 70%;">${HelpdeskUtils.escapeHtml(cat)}</span><strong>${count}</strong>
                     </div>`).join('');
         } catch (error) {
             console.error('Error loading summary stats:', error);

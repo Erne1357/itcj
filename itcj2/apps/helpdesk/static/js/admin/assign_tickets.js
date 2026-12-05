@@ -305,14 +305,14 @@
                 <div class="card-body py-2">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="flex-grow-1">
-                            <h6 class="mb-1">${ticket.ticket_number}: ${ticket.title}</h6>
+                            <h6 class="mb-1">${escapeHtml(ticket.ticket_number)}: ${escapeHtml(ticket.title)}</h6>
                             <small class="text-muted">
-                                <i class="fas fa-user me-1"></i>${ticket.requester?.name || 'N/A'}
-                                ${ticket.location ? `<i class="fas fa-map-marker-alt ms-2 me-1"></i>${ticket.location}` : ''}
+                                <i class="fas fa-user me-1"></i>${escapeHtml(ticket.requester?.name || 'N/A')}
+                                ${ticket.location ? `<i class="fas fa-map-marker-alt ms-2 me-1"></i>${escapeHtml(ticket.location)}` : ''}
                                 <i class="fas fa-clock ms-2 me-1"></i>${HelpdeskUtils.formatTimeAgo(ticket.created_at)}
                             </small>
                         </div>
-                        <button class="btn btn-danger btn-sm" onclick="openAssignmentModal(${ticket.id})">
+                        <button class="btn btn-danger btn-sm" onclick="openAssignmentModal(${Number(ticket.id)})">
                             <i class="fas fa-bolt me-1"></i>Asignar Ahora
                         </button>
                     </div>
@@ -516,9 +516,9 @@
                 const color     = tech.area === 'DESARROLLO' ? 'primary' : 'info';
                 html += `
                     <button class="btn btn-sm rounded-pill ${isActive ? `btn-${color}` : 'btn-outline-secondary'} d-inline-flex align-items-center gap-1 text-nowrap"
-                            onclick="${setFn}(${tech.id})">
-                        <span class="tech-pill-avatar">${initials}</span>
-                        <span>${tech.name.split(' ')[0]}</span>
+                            onclick="${setFn}(${Number(tech.id)})">
+                        <span class="tech-pill-avatar">${escapeHtml(initials)}</span>
+                        <span>${escapeHtml(tech.name.split(' ')[0])}</span>
                         <span class="badge ${isActive ? `bg-white text-${color}` : `bg-${color} text-white`} rounded-pill">${count}</span>
                     </button>
                 `;
@@ -613,17 +613,17 @@
             return `
                 <div class="technician-card border rounded p-3 mb-3">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="technician-avatar">${initials}</div>
+                        <div class="technician-avatar">${escapeHtml(initials)}</div>
                         <div class="flex-grow-1">
-                            <div class="fw-bold">${tech.name}</div>
-                            <small class="text-muted">${tech.username}</small>
+                            <div class="fw-bold">${escapeHtml(tech.name)}</div>
+                            <small class="text-muted">${escapeHtml(tech.username)}</small>
                             <div class="load-indicator mt-2">
                                 <div class="load-indicator-fill ${loadClass}"></div>
                             </div>
                             <small class="text-muted">${tech.active_tickets} ticket${tech.active_tickets !== 1 ? 's' : ''} activo${tech.active_tickets !== 1 ? 's' : ''}</small>
                         </div>
                         <button class="btn btn-sm btn-outline-primary"
-                                onclick="filterByTechnician(${tech.id})">
+                                onclick="filterByTechnician(${Number(tech.id)})">
                             <i class="fas fa-list"></i>
                         </button>
                     </div>
@@ -703,7 +703,7 @@
         if (desarrollo.length > 0) {
             html += '<optgroup label="Desarrollo">';
             desarrollo.forEach(tech => {
-                html += `<option value="${tech.id}">${tech.name} (${tech.active_tickets} activos)</option>`;
+                html += `<option value="${Number(tech.id)}">${escapeHtml(tech.name)} (${tech.active_tickets} activos)</option>`;
             });
             html += '</optgroup>';
         }
@@ -711,7 +711,7 @@
         if (soporte.length > 0) {
             html += '<optgroup label="Soporte">';
             soporte.forEach(tech => {
-                html += `<option value="${tech.id}">${tech.name} (${tech.active_tickets} activos)</option>`;
+                html += `<option value="${Number(tech.id)}">${escapeHtml(tech.name)} (${tech.active_tickets} activos)</option>`;
             });
             html += '</optgroup>';
         }
@@ -1273,7 +1273,7 @@
         }
 
         select.innerHTML = categories.map(cat =>
-            `<option value="${cat.id}">${cat.name}</option>`
+            `<option value="${Number(cat.id)}">${escapeHtml(cat.name)}</option>`
         ).join('');
 
         // Si estamos editando y el area no cambio, mantener la categoria original
@@ -1310,32 +1310,32 @@
         // Header con numero y badges
         document.getElementById('editTicketHeader').innerHTML = `
             <div class="d-flex align-items-center gap-2 mb-2">
-                <h5 class="mb-0 fw-bold">${ticket.ticket_number}</h5>
+                <h5 class="mb-0 fw-bold">${escapeHtml(ticket.ticket_number)}</h5>
                 ${HelpdeskUtils.getStatusBadge(ticket.status)}
             </div>
             <div class="d-flex gap-2 flex-wrap">
                 ${HelpdeskUtils.getAreaBadge(ticket.area)}
                 ${HelpdeskUtils.getPriorityBadge(ticket.priority)}
-                ${ticket.category ? `<span class="badge bg-secondary">${ticket.category.name}</span>` : ''}
+                ${ticket.category ? `<span class="badge bg-secondary">${escapeHtml(ticket.category.name)}</span>` : ''}
             </div>
         `;
 
         // Informacion del solicitante
         document.getElementById('editTicketRequester').innerHTML = `
             <div class="mb-2">
-                <strong>${ticket.requester?.name || 'N/A'}</strong>
-                <small class="text-muted d-block">${ticket.requester?.username || ''}</small>
+                <strong>${escapeHtml(ticket.requester?.name || 'N/A')}</strong>
+                <small class="text-muted d-block">${escapeHtml(ticket.requester?.username || '')}</small>
             </div>
             ${ticket.department ? `
                 <div class="mb-2">
                     <i class="fas fa-building me-2 text-muted"></i>
-                    <span>${ticket.department.name}</span>
+                    <span>${escapeHtml(ticket.department.name)}</span>
                 </div>
             ` : ''}
             ${ticket.location ? `
                 <div>
                     <i class="fas fa-map-marker-alt me-2 text-muted"></i>
-                    <span>${ticket.location}</span>
+                    <span>${escapeHtml(ticket.location)}</span>
                 </div>
             ` : ''}
         `;
@@ -1360,8 +1360,8 @@
             customFieldsContainer.style.display = 'block';
             customFieldsDiv.innerHTML = Object.entries(ticket.custom_fields).map(([key, value]) => `
                 <div class="mb-2">
-                    <small class="text-muted text-capitalize">${key.replace(/_/g, ' ')}:</small>
-                    <span class="ms-2">${value}</span>
+                    <small class="text-muted text-capitalize">${escapeHtml(key.replace(/_/g, ' '))}:</small>
+                    <span class="ms-2">${escapeHtml(typeof value === 'object' && value !== null ? JSON.stringify(value) : value)}</span>
                 </div>
             `).join('');
         } else {
@@ -1413,9 +1413,9 @@
             container.innerHTML = attachments.map(att => `
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <i class="fas fa-${att.mime_type?.startsWith('image/') ? 'image' : 'file'} text-primary"></i>
-                    <a href="/api/help-desk/v2/attachments/${att.id}/download"
+                    <a href="/api/help-desk/v2/attachments/${Number(att.id)}/download"
                        target="_blank" class="text-truncate" style="max-width: 200px;">
-                        ${att.original_filename}
+                        ${escapeHtml(att.original_filename)}
                     </a>
                     <small class="text-muted">(${formatFileSize(att.file_size)})</small>
                 </div>

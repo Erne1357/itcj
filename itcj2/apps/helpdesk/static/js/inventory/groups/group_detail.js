@@ -234,12 +234,12 @@
             <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <div>
-                        <i class="${category?.icon || 'fas fa-box'} me-2"></i>
-                        <strong>${category?.name || 'N/A'}</strong>
+                        <i class="${HelpdeskUtils.escapeHtml(category?.icon || 'fas fa-box')} me-2"></i>
+                        <strong>${HelpdeskUtils.escapeHtml(category?.name || 'N/A')}</strong>
                     </div>
                     <div>
                         <span class="badge bg-${progressClass} text-white">
-                            ${cap.current_count} / ${cap.max_capacity}
+                            ${Number(cap.current_count)} / ${Number(cap.max_capacity)}
                         </span>
                     </div>
                 </div>
@@ -281,35 +281,35 @@
                         <input
                             type="checkbox"
                             class="equipment-checkbox equipment-item-checkbox"
-                            data-item-id="${item.id}"
+                            data-item-id="${Number(item.id)}"
                             onchange="updateRemoveButton()"
                         >
                     </td>
                 ` : ''}
                 <td>
-                    <a href="/help-desk/inventory/items/${item.id}" class="fw-bold">
-                        ${item.inventory_number}
+                    <a href="/help-desk/inventory/items/${Number(item.id)}" class="fw-bold">
+                        ${HelpdeskUtils.escapeHtml(item.inventory_number)}
                     </a>
                 </td>
                 <td>
-                    <i class="${category?.icon || 'fas fa-box'} me-1"></i>
-                    <small>${category?.name || 'N/A'}</small>
+                    <i class="${HelpdeskUtils.escapeHtml(category?.icon || 'fas fa-box')} me-1"></i>
+                    <small>${HelpdeskUtils.escapeHtml(category?.name || 'N/A')}</small>
                 </td>
                 <td>
-                    <div class="fw-bold">${item.brand || 'N/A'}</div>
-                    <small class="text-muted">${item.model || ''}</small>
+                    <div class="fw-bold">${HelpdeskUtils.escapeHtml(item.brand || 'N/A')}</div>
+                    <small class="text-muted">${HelpdeskUtils.escapeHtml(item.model || '')}</small>
                 </td>
                 <td>
                     <span class="badge bg-${statusBadge.color} text-white">
-                        ${statusBadge.text}
+                        ${HelpdeskUtils.escapeHtml(statusBadge.text)}
                     </span>
                 </td>
                 <td>
-                    <small>${item.location_detail || 'N/A'}</small>
+                    <small>${HelpdeskUtils.escapeHtml(item.location_detail || 'N/A')}</small>
                 </td>
                 <td class="text-center">
                     <div class="btn-group btn-group-sm">
-                        <a href="/help-desk/inventory/items/${item.id}"
+                        <a href="/help-desk/inventory/items/${Number(item.id)}"
                            class="btn btn-sm btn-outline-primary"
                            title="Ver detalle">
                             <i class="fas fa-eye"></i>
@@ -317,7 +317,7 @@
                         ${document.getElementById('select-all-equipment') ? `
                             <button
                                 class="btn btn-sm btn-outline-danger"
-                                onclick="removeEquipmentFromGroup(${item.id})"
+                                onclick="removeEquipmentFromGroup(${Number(item.id)})"
                                 title="Remover del grupo">
                                 <i class="fas fa-times"></i>
                             </button>
@@ -352,21 +352,21 @@
                     <input
                         type="checkbox"
                         class="equipment-checkbox available-equipment-checkbox"
-                        data-item-id="${item.id}"
+                        data-item-id="${Number(item.id)}"
                         onchange="updateSelectedCount()"
                     >
                 </td>
-                <td>${item.inventory_number}</td>
+                <td>${HelpdeskUtils.escapeHtml(item.inventory_number)}</td>
                 <td>
-                    <i class="${category?.icon || 'fas fa-box'} me-1"></i>
-                    ${category?.name || 'N/A'}
+                    <i class="${HelpdeskUtils.escapeHtml(category?.icon || 'fas fa-box')} me-1"></i>
+                    ${HelpdeskUtils.escapeHtml(category?.name || 'N/A')}
                 </td>
                 <td>
-                    ${item.brand || 'N/A'} ${item.model || ''}
+                    ${HelpdeskUtils.escapeHtml(item.brand || 'N/A')} ${HelpdeskUtils.escapeHtml(item.model || '')}
                 </td>
                 <td>
                     <span class="badge bg-${statusBadge.color} text-white">
-                        ${statusBadge.text}
+                        ${HelpdeskUtils.escapeHtml(statusBadge.text)}
                     </span>
                 </td>
             </tr>
@@ -429,7 +429,7 @@
 
             if (!response.ok) {
                 const error = await response.json().catch(() => ({}));
-                throw new Error((error.detail && error.detail.error) || error.error || 'Error al agregar equipos');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al agregar equipos'));
             }
 
             getAddEquipmentModal().hide();
@@ -454,7 +454,7 @@
 
             if (!response.ok) {
                 const error = await response.json().catch(() => ({}));
-                throw new Error(error.detail?.error || error.error || 'Error al remover equipo');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al remover equipo'));
             }
 
             showSuccess('Equipo removido del grupo');
@@ -533,7 +533,7 @@
 
             if (!response.ok) {
                 const error = await response.json().catch(() => ({}));
-                throw new Error((error.detail && error.detail.error) || error.error || 'Error al eliminar grupo');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al eliminar grupo'));
             }
 
             showSuccess('Grupo eliminado');
@@ -580,8 +580,8 @@
         show('main-content');
     }
 
-    function showSuccess(message) { showToast(message, 'success'); }
-    function showError(message) { showToast(message, 'error'); }
+    function showSuccess(message) { HelpdeskUtils.showToast(message, 'success'); }
+    function showError(message) { HelpdeskUtils.showToast(message, 'error'); }
 
     // ==================== HTMX PAGE LIFECYCLE ====================
     window.HelpdeskPage.page('inventory_groups_group_detail', {

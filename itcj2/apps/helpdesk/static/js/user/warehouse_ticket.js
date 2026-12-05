@@ -8,6 +8,7 @@
     let materials = [];
     let searchTimer = null;
     let _listenersAttached = false;
+    const esc = (v) => HelpdeskUtils.escapeHtml(v);
 
     function searchProducts(query) {
         clearTimeout(searchTimer);
@@ -27,10 +28,10 @@
         if (!products.length) { sugg.style.display = 'none'; return; }
         sugg.innerHTML = products.map(p => `
             <a href="#" class="list-group-item list-group-item-action py-1 px-2 small"
-               onclick="TicketWarehouse.selectProduct(${p.id}, '${(p.code||'').replace(/'/g,"\\'")}', '${p.name.replace(/'/g,"\\'")}', '${(p.unit_of_measure||'').replace(/'/g,"\\'")}', ${p.total_stock||0}); return false;">
-                <span class="badge bg-secondary me-1">${p.code || 'N/A'}</span>
-                ${p.name}
-                <small class="text-muted ms-1">[${p.total_stock||0} ${p.unit_of_measure||''}]</small>
+               onclick="TicketWarehouse.selectProduct(${Number(p.id)}, ${esc(JSON.stringify(p.code||''))}, ${esc(JSON.stringify(p.name||''))}, ${esc(JSON.stringify(p.unit_of_measure||''))}, ${Number(p.total_stock)||0}); return false;">
+                <span class="badge bg-secondary me-1">${esc(p.code || 'N/A')}</span>
+                ${esc(p.name)}
+                <small class="text-muted ms-1">[${esc(p.total_stock||0)} ${esc(p.unit_of_measure||'')}]</small>
             </a>`).join('');
         sugg.style.display = 'block';
     }
@@ -104,12 +105,12 @@
         list.innerHTML = materials.map(m => `
             <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
                 <div>
-                    <span class="badge bg-primary me-1">${m.product_code||'N/A'}</span>
-                    <span class="small">${m.product_name}</span>
+                    <span class="badge bg-primary me-1">${esc(m.product_code||'N/A')}</span>
+                    <span class="small">${esc(m.product_name)}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-light text-dark border">${m.quantity} ${m.unit_of_measure}</span>
-                    <button class="btn btn-sm btn-outline-danger py-0" onclick="TicketWarehouse.removeMaterial(${m.product_id})">
+                    <span class="badge bg-light text-dark border">${esc(m.quantity)} ${esc(m.unit_of_measure)}</span>
+                    <button class="btn btn-sm btn-outline-danger py-0" onclick="TicketWarehouse.removeMaterial(${Number(m.product_id)})">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
@@ -133,7 +134,7 @@
                 });
                 if (!res.ok) {
                     const err = await res.json();
-                    const msg = err.detail?.message || err.detail || 'Error';
+                    const msg = HelpdeskUtils.errorMessage(err, 'Error');
                     HelpdeskUtils.showToast(`Advertencia almacen: ${m.product_name} - ${msg}`, 'warning');
                 }
             } catch (e) {

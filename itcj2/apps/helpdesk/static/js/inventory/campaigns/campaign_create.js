@@ -59,7 +59,7 @@
                 body: JSON.stringify(body),
             });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error || 'Error al crear la campaña');
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al crear la campaña'));
             window.HelpdeskPage.navigate(`/help-desk/inventory/campaigns/${data.data.id}`);
         } catch (err) {
             showError(err.message);
