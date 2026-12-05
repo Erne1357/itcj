@@ -241,7 +241,7 @@ function showToast(message, type = 'success') {
         <div class="d-flex align-items-center">
             <div class="toast-body flex-grow-1 d-flex align-items-center gap-2">
                 <i class="fas ${icon}"></i>
-                ${message}
+                ${escapeHtml(message)}
             </div>
             <button type="button" class="btn-close ${btnCloseClass} me-1" data-bs-dismiss="toast" aria-label="Cerrar"></button>
         </div>
@@ -374,6 +374,7 @@ function showEmpty(elementId, message = 'No hay tickets disponibles') {
 
 
 // ==================== CONFIRMATION DIALOG ====================
+// `message` acepta HTML (lo usan con <strong>, <code>...): quien lo llame escapa sus datos.
 async function confirmDialog(title, message, confirmText = 'Confirmar', cancelText = 'Cancelar') {
     return new Promise((resolve) => {
         const modalId = `modal-${Date.now()}`;
@@ -384,15 +385,15 @@ async function confirmDialog(title, message, confirmText = 'Confirmar', cancelTe
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">${title}</h5>
+                        <h5 class="modal-title">${escapeHtml(title)}</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
                         ${message}
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${cancelText}</button>
-                        <button type="button" class="btn btn-primary" id="confirm-btn">${confirmText}</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${escapeHtml(cancelText)}</button>
+                        <button type="button" class="btn btn-primary" id="confirm-btn">${escapeHtml(confirmText)}</button>
                     </div>
                 </div>
             </div>
