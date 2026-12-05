@@ -410,7 +410,7 @@
         const PRIO_BADGE = { URGENTE: 'danger', ALTA: 'warning', MEDIA: 'primary', BAJA: 'success' };
         tbody.innerHTML = rows.map(r => `
             <tr>
-                <td><span class="badge bg-${PRIO_BADGE[r.priority] || 'secondary'}">${r.priority}</span></td>
+                <td><span class="badge bg-${PRIO_BADGE[r.priority] || 'secondary'}">${esc(r.priority)}</span></td>
                 <td class="text-center">${r.count}</td>
                 <td class="text-center">${fmtHours(r.avg_resolution_hours)}</td>
                 <td class="text-center">${slaBadge(r.sla_rate)}</td>
@@ -496,7 +496,7 @@
         // (bindCommentClicks, llamado desde init()), así que sobrevive a cada
         // re-render de innerHTML.
         el.innerHTML = comments.map(c => `
-            <div class="rating-comment-card" role="button" tabindex="0" data-ticket-id="${c.id}" style="cursor:pointer">
+            <div class="rating-comment-card" role="button" tabindex="0" data-ticket-id="${Number(c.id)}" style="cursor:pointer">
                 <div class="d-flex justify-content-between align-items-start mb-1">
                     <span class="stats-stars">${starsHtml(c.rating)}</span>
                     <span class="ticket-ref">${esc(c.ticket_number)} · ${c.date ? new Date(c.date).toLocaleDateString('es-MX') : ''}</span>

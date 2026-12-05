@@ -237,7 +237,7 @@
             : '';
 
         return `
-            <div class="priority-row ${inactiveCls}" data-id="${p.id}">
+            <div class="priority-row ${inactiveCls}" data-id="${Number(p.id)}">
                 <span class="drag-handle" title="Arrastrar para reordenar">
                     <i class="fas fa-grip-vertical"></i>
                 </span>
@@ -250,21 +250,21 @@
                     ${!p.is_active ? '<span class="badge bg-warning text-dark ms-1 small">Inactiva</span>' : ''}
                 </div>
                 <div class="priority-sla-cell">
-                    <span class="badge priority-sla-badge ${sevClass}" title="${p.sla_hours}h">
+                    <span class="badge priority-sla-badge ${sevClass}" title="${escapeHtml(p.sla_hours)}h">
                         <i class="fas fa-clock me-1"></i>${escapeHtml(slaLabel)}
                     </span>
                 </div>
                 <div class="priority-row-actions">
                     <div class="form-check form-switch mb-0" title="${p.is_active ? 'Desactivar' : 'Activar'}">
                         <input class="form-check-input prio-toggle" type="checkbox"
-                               data-id="${p.id}" ${p.is_active ? 'checked' : ''}>
+                               data-id="${Number(p.id)}" ${p.is_active ? 'checked' : ''}>
                     </div>
                     <button class="btn btn-sm btn-outline-secondary prio-btn-edit" title="Editar"
-                            data-id="${p.id}">
+                            data-id="${Number(p.id)}">
                         <i class="fas fa-pencil-alt"></i>
                     </button>
                     <button class="btn btn-sm btn-outline-danger prio-btn-delete" title="Eliminar"
-                            data-id="${p.id}" data-code="${escapeHtml(p.code)}">
+                            data-id="${Number(p.id)}" data-code="${escapeHtml(p.code)}">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>

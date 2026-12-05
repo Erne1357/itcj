@@ -380,8 +380,8 @@
         fetch(url, { method: 'HEAD' }).then(function (res) {
             if (res.status === 400) {
                 return res.json().then(function (d) {
-                    const msg = (d && (d.error || d.message || d.detail)) || 'Demasiados registros para exportar. Aplica filtros más restrictivos.';
-                    HelpdeskUtils.showToast(String(msg), 'error');
+                    const msg = HelpdeskUtils.errorMessage(d, 'Demasiados registros para exportar. Aplica filtros más restrictivos.');
+                    HelpdeskUtils.showToast(msg, 'error');
                 }).catch(function () {
                     HelpdeskUtils.showToast('Demasiados registros para exportar. Aplica filtros más restrictivos.', 'error');
                 });
@@ -493,7 +493,7 @@
 
     function renderLogRow(log) {
         const dateStr    = formatDateTime(log.changed_at);
-        const userName   = (log.user && log.user.full_name) ? escapeHtml(log.user.full_name) : ('Usuario #' + (log.user_id || '?'));
+        const userName   = (log.user && log.user.full_name) ? escapeHtml(log.user.full_name) : ('Usuario #' + escapeHtml(log.user_id || '?'));
         const entityType = log.entity_type || '';
         const entityId   = log.entity_id   != null ? log.entity_id : '?';
         const action     = log.action      || '';
@@ -518,7 +518,7 @@
                 <td class="d-none d-md-table-cell small text-muted font-monospace">${escapeHtml(ip)}</td>
                 <td>
                     <button class="btn btn-sm btn-outline-secondary btn-audit-detail"
-                            data-id="${log.id}" title="Ver detalle del cambio">
+                            data-id="${Number(log.id)}" title="Ver detalle del cambio">
                         <i class="fas fa-eye"></i>
                     </button>
                 </td>

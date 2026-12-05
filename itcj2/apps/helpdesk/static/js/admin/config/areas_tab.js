@@ -189,7 +189,7 @@
         const inactive = a.is_active ? '' : 'area-row--inactive';
 
         return `
-            <div class="area-row ${inactive}" data-id="${a.id}">
+            <div class="area-row ${inactive}" data-id="${Number(a.id)}">
                 <span class="drag-handle" title="Arrastrar para reordenar">
                     <i class="fas fa-grip-vertical"></i>
                 </span>
@@ -207,10 +207,10 @@
                 <div class="area-row-actions">
                     <div class="form-check form-switch mb-0" title="${a.is_active ? 'Desactivar' : 'Activar'}">
                         <input class="form-check-input area-toggle" type="checkbox"
-                               data-id="${a.id}" ${a.is_active ? 'checked' : ''}>
+                               data-id="${Number(a.id)}" ${a.is_active ? 'checked' : ''}>
                     </div>
                     <button class="btn btn-sm btn-outline-secondary area-btn-edit" title="Editar presentación"
-                            data-id="${a.id}">
+                            data-id="${Number(a.id)}">
                         <i class="fas fa-pencil-alt"></i>
                     </button>
                 </div>

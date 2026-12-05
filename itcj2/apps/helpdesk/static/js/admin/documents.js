@@ -60,7 +60,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.message || errorData.detail || `Error ${response.status}`);
+                throw new Error(HelpdeskUtils.errorMessage(errorData, `Error ${response.status}`));
             }
 
             const blob = await response.blob();
