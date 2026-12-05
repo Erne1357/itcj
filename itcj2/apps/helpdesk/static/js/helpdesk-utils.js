@@ -7,6 +7,36 @@
 (function () {
     'use strict';
 
+// ==================== SEGURIDAD / ERRORES ====================
+// Escapa texto para meterlo en HTML (contenido o atributo con comillas dobles o simples).
+// Para un argumento de texto dentro de onclick="fn(...)": escapeHtml(JSON.stringify(valor)).
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Mensaje legible de una respuesta de error de la API. Formas reales:
+// {"error": "<texto>", "status": N} · {"error": {"error": "<código>", "message": "<texto>"}, ...}
+// · 422 {"error": "validation_error", "detail": [{msg, ...}]} · {"message": "<texto>"}.
+function errorMessage(data, fallback = 'Error desconocido') {
+    if (typeof data === 'string') return data || fallback;
+    if (!data || typeof data !== 'object') return fallback;
+    if (Array.isArray(data.detail)) {
+        return data.detail
+            .map(e => (e && typeof e === 'object' && e.msg) ? e.msg : String(e))
+            .join('; ') || fallback;
+    }
+    const val = data.message || data.error || data.detail;
+    if (typeof val === 'string') return (val && val !== 'internal_error') ? val : fallback;
+    if (val && typeof val === 'object') return errorMessage(val, fallback);
+    return fallback;
+}
+
 // ==================== API CLIENT ====================
 class HelpdeskAPI {
     constructor() {
@@ -28,7 +58,7 @@ class HelpdeskAPI {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || (data.error && data.error.message) || (typeof data.error === 'string' ? data.error : null) || `HTTP ${response.status}`);
+                throw new Error(errorMessage(data, `HTTP ${response.status}`));
             }
 
             return data;
@@ -137,7 +167,7 @@ class HelpdeskAPI {
         const url = `${this.baseURL}/attachments/ticket/${ticketId}`;
         const response = await fetch(url, { method: 'POST', body: formData });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
+        if (!response.ok) throw new Error(errorMessage(data, `HTTP ${response.status}`));
         return data;
     }
 
@@ -156,7 +186,7 @@ class HelpdeskAPI {
         const url = `${this.baseURL}/tickets/${ticketId}/comments`;
         const response = await fetch(url, { method: 'POST', body: formData });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
+        if (!response.ok) throw new Error(errorMessage(data, `HTTP ${response.status}`));
         return data;
     }
 
@@ -555,6 +585,8 @@ const NavState = {
 window.HelpdeskUtils = {
     api,
     showToast,
+    escapeHtml,
+    errorMessage,
     formatDate,
     formatTimeAgo,
     getStatusBadge,
