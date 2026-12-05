@@ -453,6 +453,9 @@ async def resolve_ticket(
     if not ticket_check:
         raise HTTPException(404, detail={"error": "not_found", "message": "Ticket no encontrado"})
 
+    if ticket_check.assigned_to_user_id != user_id:
+        raise HTTPException(403, detail={"error": "not_assigned", "message": "El ticket no está asignado a ti"})
+
     required_fields = ["success", "resolution_notes", "time_invested_minutes"]
     if ticket_check.area == "SOPORTE":
         required_fields.extend(["maintenance_type", "service_origin"])

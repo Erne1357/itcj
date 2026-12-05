@@ -267,63 +267,53 @@ class HelpdeskNotificationHelper:
             logger.error(f"Error enviando notificación TICKET_ASSIGNED: {e}", exc_info=True)
 
     @staticmethod
-    def notify_ticket_reassigned(db: Session, ticket, new_assigned_user, previous_assigned_user=None):
+    def notify_ticket_reassigned(db: Session, ticket, new_assigned_user, previous_assigned_user=None,
+                                 new_team: str | None = None):
         """
-        Notifica al nuevo técnico y opcionalmente al anterior cuando se reasigna un ticket.
+        Notifica la reasignación al nuevo técnico, al técnico anterior y al solicitante
+        (una sola notificación por usuario; prioridad nuevo > anterior > solicitante).
+        Con destino equipo, `new_assigned_user` es None y se pasa `new_team`.
         """
         try:
-            # Notificación para el nuevo técnico asignado
-            fallback_title_new = f'Ticket #{ticket.ticket_number} reasignado a ti'
-            fallback_body_new = f'{ticket.title} - Prioridad: {ticket.priority}'
+            destino = new_assigned_user.full_name if new_assigned_user else f'equipo {new_team}'
+            n = ticket.ticket_number
+            # (usuario, título, cuerpo) en orden de prioridad
+            recipients = []
+            if new_assigned_user:
+                recipients.append((new_assigned_user.id, f'Ticket #{n} reasignado a ti',
+                                   f'{ticket.title} - Prioridad: {ticket.priority}'))
+            if previous_assigned_user:
+                recipients.append((previous_assigned_user.id, f'Ticket #{n} reasignado',
+                                   f'El ticket fue reasignado a {destino}'))
+            recipients.append((ticket.requester_id, f'Tu ticket #{n} fue reasignado',
+                               f'Ahora lo atiende {destino}'))
 
-            context_new = _build_context(
+            context = _build_context(
                 ticket=ticket,
                 assignee=new_assigned_user,
                 previous_assignee=previous_assigned_user,
             )
-            title_new, body_new = _render_notification(
-                db, 'ticket_reassigned', context_new, fallback_title_new, fallback_body_new
-            )
-
-            NotificationService.create(
-                db=db,
-                user_id=new_assigned_user.id,
-                app_name='helpdesk',
-                type='TICKET_REASSIGNED',
-                title=title_new,
-                body=body_new,
-                data={
-                    'ticket_id': ticket.id,
-                    'url': f'/help-desk/user/tickets/{ticket.id}',
-                    'priority': ticket.priority
-                },
-                ticket_id=ticket.id
-            )
-
-            # Notificación para el técnico anterior (si existe)
-            if previous_assigned_user:
-                fallback_title_prev = f'Ticket #{ticket.ticket_number} reasignado'
-                fallback_body_prev = f'El ticket fue reasignado a {new_assigned_user.full_name}'
-
-                context_prev = _build_context(
-                    ticket=ticket,
-                    assignee=new_assigned_user,
-                    previous_assignee=previous_assigned_user,
+            seen = set()
+            for user_id, fb_title, fb_body in recipients:
+                if user_id in seen:
+                    continue
+                seen.add(user_id)
+                # La plantilla de BD nombra a `assignee`; con destino equipo no hay persona.
+                title, body = (
+                    _render_notification(db, 'ticket_reassigned', context, fb_title, fb_body)
+                    if new_assigned_user else (fb_title, fb_body)
                 )
-                title_prev, body_prev = _render_notification(
-                    db, 'ticket_reassigned', context_prev, fallback_title_prev, fallback_body_prev
-                )
-
                 NotificationService.create(
                     db=db,
-                    user_id=previous_assigned_user.id,
+                    user_id=user_id,
                     app_name='helpdesk',
                     type='TICKET_REASSIGNED',
-                    title=title_prev,
-                    body=body_prev,
+                    title=title,
+                    body=body,
                     data={
                         'ticket_id': ticket.id,
-                        'url': f'/help-desk/user/tickets/{ticket.id}'
+                        'url': f'/help-desk/user/tickets/{ticket.id}',
+                        'priority': ticket.priority
                     },
                     ticket_id=ticket.id
                 )

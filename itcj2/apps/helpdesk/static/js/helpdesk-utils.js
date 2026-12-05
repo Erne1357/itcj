@@ -28,7 +28,7 @@ class HelpdeskAPI {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || `HTTP ${response.status}`);
+                throw new Error(data.message || (data.error && data.error.message) || (typeof data.error === 'string' ? data.error : null) || `HTTP ${response.status}`);
             }
 
             return data;

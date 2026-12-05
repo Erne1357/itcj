@@ -223,6 +223,7 @@ class TestReassignSingleBroadcast:
         rooms = _emitted_rooms(fake_emit, "ticket_reassigned")
         expected = {
             hd_sockets._tech_room(tech2.id),
+            hd_sockets._tech_room(tech1.id),
             hd_sockets._ticket_room(ticket.id),
             hd_sockets._team_room("soporte"),
             hd_sockets._dept_room(dept.id),

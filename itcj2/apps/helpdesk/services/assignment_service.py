@@ -20,16 +20,18 @@ def assign_ticket(
     assigned_by_id: int,
     assigned_to_user_id: int = None,
     assigned_to_team: str = None,
-    reason: str = None
+    reason: str = None,
+    allowed_from: tuple = ('PENDING', 'ASSIGNED'),
 ) -> Assignment:
     """
     Asigna un ticket a un técnico específico o a un equipo.
+    `allowed_from`: estados desde los que se acepta (la reasignación añade IN_PROGRESS).
     """
     ticket = db.get(Ticket, ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail='Ticket no encontrado')
 
-    if ticket.status not in ['PENDING', 'ASSIGNED']:
+    if ticket.status not in allowed_from:
         raise HTTPException(status_code=400, detail='El ticket no puede ser asignado en su estado actual')
 
     if not assigned_to_user_id and not assigned_to_team:
@@ -82,6 +84,15 @@ def assign_ticket(
     db.add(assignment)
 
     old_status = ticket.status
+    target_name = assigned_user.full_name if assigned_to_user_id else f'equipo {assigned_to_team}'
+    # db.get y no `ticket.assigned_to`: la relación puede seguir cacheada con otro técnico.
+    prev_user = db.get(User, ticket.assigned_to_user_id) if ticket.assigned_to_user_id else None
+    previous = prev_user.full_name if prev_user else (
+        f'equipo {ticket.assigned_to_team}' if ticket.assigned_to_team else None)
+    if previous:
+        notes = f'Reasignado de {previous} a {target_name}' + (f'. {reason}' if reason else '')
+    else:
+        notes = f'Asignado a {target_name}'
     ticket.assigned_to_user_id = assigned_to_user_id
     ticket.assigned_to_team = assigned_to_team
     ticket.status = 'ASSIGNED'
@@ -92,7 +103,7 @@ def assign_ticket(
         from_status=old_status,
         to_status='ASSIGNED',
         changed_by_id=assigned_by_id,
-        notes=f'Asignado a {assigned_user.full_name if assigned_to_user_id else assigned_to_team}'
+        notes=notes
     )
     db.add(status_log)
 
@@ -131,6 +142,12 @@ def reassign_ticket(
     if not ticket.assigned_to_user_id and not ticket.assigned_to_team:
         raise HTTPException(status_code=400, detail='El ticket no tiene una asignación previa')
 
+    if assigned_to_user_id:
+        if assigned_to_user_id == ticket.assigned_to_user_id:
+            raise HTTPException(status_code=400, detail='El ticket ya está asignado a ese técnico')
+    elif assigned_to_team and not ticket.assigned_to_user_id and assigned_to_team == ticket.assigned_to_team:
+        raise HTTPException(status_code=400, detail='El ticket ya está asignado a ese equipo')
+
     if not reason:
         reason = 'Ticket reasignado'
 
@@ -140,7 +157,8 @@ def reassign_ticket(
         assigned_by_id=reassigned_by_id,
         assigned_to_user_id=assigned_to_user_id,
         assigned_to_team=assigned_to_team,
-        reason=reason
+        reason=reason,
+        allowed_from=('ASSIGNED', 'IN_PROGRESS'),
     )
 
 
