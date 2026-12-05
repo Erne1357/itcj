@@ -217,7 +217,8 @@ async def broadcast_ticket_reassigned(
 ):
     """Broadcast cuando se reasigna un ticket. Ver `actor_id` en `broadcast_ticket_assigned`."""
     payload = {**payload, "actor_id": actor_id}
-    await sio.emit("ticket_reassigned", payload, to=_tech_room(new_assigned_id), namespace=NAMESPACE)
+    if new_assigned_id:
+        await sio.emit("ticket_reassigned", payload, to=_tech_room(new_assigned_id), namespace=NAMESPACE)
     if prev_assigned_id:
         await sio.emit("ticket_reassigned", payload, to=_tech_room(prev_assigned_id), namespace=NAMESPACE)
     await sio.emit("ticket_reassigned", payload, to=_ticket_room(ticket_id), namespace=NAMESPACE)

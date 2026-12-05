@@ -95,6 +95,13 @@ async def reassign_ticket(
             "message": "Debe proporcionar assigned_to_user_id o assigned_to_team",
         })
 
+    from itcj2.apps.helpdesk.models.ticket import Ticket
+    from itcj2.core.models.user import User
+
+    # Técnico saliente: hay que leerlo ANTES de que el servicio cambie la asignación.
+    prev_ticket = db.get(Ticket, ticket_id)
+    previous_user = db.get(User, prev_ticket.assigned_to_user_id) if prev_ticket and prev_ticket.assigned_to_user_id else None
+
     assignment = assignment_service.reassign_ticket(
         db,
         ticket_id=ticket_id,
@@ -107,16 +114,16 @@ async def reassign_ticket(
     logger.info(f"Ticket {ticket_id} reasignado por usuario {user_id}")
 
     from itcj2.apps.helpdesk.services.notification_helper import HelpdeskNotificationHelper
-    from itcj2.core.models.user import User
 
     ticket = assignment.ticket
-    previous_user = None
+    prev_id = previous_user.id if previous_user else None
+    # db.get y no la relación `ticket.assigned_to`: puede venir cacheada con el técnico saliente.
+    new_user = db.get(User, ticket.assigned_to_user_id) if ticket.assigned_to_user_id else None
     try:
-        prev_assignments = ticket.assignments.filter_by(is_active=False).order_by(db.desc("created_at")).first()
-        if prev_assignments and prev_assignments.assigned_to_user_id:
-            previous_user = db.get(User, prev_assignments.assigned_to_user_id)
-        if ticket.assigned_to_user_id:
-            HelpdeskNotificationHelper.notify_ticket_reassigned(db, ticket, ticket.assigned_to, previous_user)
+        HelpdeskNotificationHelper.notify_ticket_reassigned(
+            db, ticket, new_user, previous_user,
+            new_team=ticket.assigned_to_team,
+        )
         db.commit()
     except Exception as notif_error:
         logger.error(f"Error al enviar notificación de reasignación: {notif_error}")
@@ -125,29 +132,28 @@ async def reassign_ticket(
         from itcj2.apps.helpdesk.services.assignment_email_service import enqueue_assignment_email
         enqueue_assignment_email(db, ticket.id, ticket.assigned_to_user_id)
 
-        try:
-            from itcj2.sockets.helpdesk import broadcast_ticket_reassigned
-            prev_id = previous_user.id if previous_user else None
-            await broadcast_ticket_reassigned(
-                ticket.id,
-                ticket.assigned_to_user_id,
-                prev_id,
-                ticket.area,
-                {
-                    "ticket_id": ticket.id,
-                    "ticket_number": ticket.ticket_number,
-                    "title": ticket.title,
-                    "new_assigned_id": ticket.assigned_to_user_id,
-                    "new_assigned_name": ticket.assigned_to.full_name if ticket.assigned_to else None,
-                    "prev_assigned_id": prev_id,
-                    "prev_assigned_name": previous_user.full_name if previous_user else None,
-                    "area": ticket.area,
-                },
-                department_id=ticket.requester_department_id,
-                actor_id=user_id,
-            )
-        except Exception as ws_err:
-            logger.warning(f"WS broadcast ticket_reassigned error: {ws_err}")
+    try:
+        from itcj2.sockets.helpdesk import broadcast_ticket_reassigned
+        await broadcast_ticket_reassigned(
+            ticket.id,
+            ticket.assigned_to_user_id,
+            prev_id,
+            ticket.area,
+            {
+                "ticket_id": ticket.id,
+                "ticket_number": ticket.ticket_number,
+                "title": ticket.title,
+                "new_assigned_id": ticket.assigned_to_user_id,
+                "new_assigned_name": new_user.full_name if new_user else None,
+                "prev_assigned_id": prev_id,
+                "prev_assigned_name": previous_user.full_name if previous_user else None,
+                "area": ticket.area,
+            },
+            department_id=ticket.requester_department_id,
+            actor_id=user_id,
+        )
+    except Exception as ws_err:
+        logger.warning(f"WS broadcast ticket_reassigned error: {ws_err}")
 
     return {"message": "Ticket reasignado exitosamente", "assignment": assignment.to_dict()}
 
