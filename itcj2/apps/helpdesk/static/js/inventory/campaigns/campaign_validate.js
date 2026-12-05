@@ -40,7 +40,7 @@
     };
 
     function itemStatusBadge(status, extraClass) {
-        const label = ITEM_STATUS_LABELS[status] || status;
+        const label = ITEM_STATUS_LABELS[status] || escHtml(status);
         const cls   = ITEM_STATUS_COLORS[status] || 'bg-secondary';
         const extra = extraClass ? ` ${extraClass}` : '';
         return `<span class="badge ${cls}${extra}">${label}</span>`;
@@ -59,11 +59,11 @@
         try {
             const res = await fetch(`${API_BASE}/validation-data`);
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             validationData = data.data;
             renderAll();
         } catch (err) {
-            el('new-items-list').innerHTML = `<div class="alert alert-danger m-2">${err.message}</div>`;
+            el('new-items-list').innerHTML = `<div class="alert alert-danger m-2">${escHtml(err.message)}</div>`;
             el('existing-items-list').innerHTML = '';
             HelpdeskUtils.showToast(err.message, 'danger');
         }
@@ -126,14 +126,14 @@
         function sideFields(item) {
             return `
                 <div class="small mt-2">
-                    ${item.itcj_serial   ? `<div><span class="text-muted">Serial ITCJ:</span> ${item.itcj_serial}</div>` : ''}
-                    ${item.supplier_serial ? `<div><span class="text-muted">Serial prov.:</span> ${item.supplier_serial}</div>` : ''}
-                    ${item.id_tecnm      ? `<div><span class="text-muted">ID TecNM:</span> ${item.id_tecnm}</div>` : ''}
+                    ${item.itcj_serial   ? `<div><span class="text-muted">Serial ITCJ:</span> ${escHtml(item.itcj_serial)}</div>` : ''}
+                    ${item.supplier_serial ? `<div><span class="text-muted">Serial prov.:</span> ${escHtml(item.supplier_serial)}</div>` : ''}
+                    ${item.id_tecnm      ? `<div><span class="text-muted">ID TecNM:</span> ${escHtml(item.id_tecnm)}</div>` : ''}
                     ${item.status        ? `<div><span class="text-muted">Estado:</span> ${itemStatusBadge(item.status, 'hd-badge-xs')}</div>` : ''}
-                    ${item.acquisition_date ? `<div><span class="text-muted">Adquisición:</span> ${item.acquisition_date}</div>` : ''}
+                    ${item.acquisition_date ? `<div><span class="text-muted">Adquisición:</span> ${escHtml(item.acquisition_date)}</div>` : ''}
                 </div>
                 <div class="mt-2">
-                    <button class="btn btn-link btn-sm p-0 small" onclick="showItemModal(${item.id})">
+                    <button class="btn btn-link btn-sm p-0 small" onclick="showItemModal(${Number(item.id)})">
                         <i class="fas fa-info-circle"></i> Ver detalle
                     </button>
                 </div>`;
@@ -148,8 +148,8 @@
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <span class="badge bg-danger mb-1 hd-badge-xs">ANTERIOR</span>
-                            <div class="replacement-inv-old">${old.inventory_number}</div>
-                            <div class="text-muted small">${[old.brand, old.model].filter(Boolean).join(' ') || '—'}</div>
+                            <div class="replacement-inv-old">${escHtml(old.inventory_number)}</div>
+                            <div class="text-muted small">${escHtml([old.brand, old.model].filter(Boolean).join(' ')) || '—'}</div>
                         </div>
                     </div>
                     ${sideFields(old)}
@@ -167,8 +167,8 @@
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <span class="badge bg-success mb-1 hd-badge-xs">NUEVO</span>
-                            <div class="replacement-inv-new">${newItem.inventory_number}</div>
-                            <div class="text-muted small">${[newItem.brand, newItem.model].filter(Boolean).join(' ') || '—'}</div>
+                            <div class="replacement-inv-new">${escHtml(newItem.inventory_number)}</div>
+                            <div class="text-muted small">${escHtml([newItem.brand, newItem.model].filter(Boolean).join(' ')) || '—'}</div>
                         </div>
                     </div>
                     ${sideFields(newItem)}
@@ -238,8 +238,8 @@
             predBlock = `
             <div class="mt-1 pt-1 border-top">
                 <small class="text-warning"><i class="fas fa-exchange-alt"></i> Reemplaza a:
-                    <strong>${item.predecessor.inventory_number}</strong>
-                    — ${item.predecessor.brand || ''} ${item.predecessor.model || ''}
+                    <strong>${escHtml(item.predecessor.inventory_number)}</strong>
+                    — ${escHtml(item.predecessor.brand)} ${escHtml(item.predecessor.model)}
                 </small>
                 ${hasChanges ? buildDiffTable(item.changes_vs_predecessor) : '<br><small class="text-muted">Sin cambios en campos críticos</small>'}
             </div>`;
@@ -251,8 +251,8 @@
         <div class="item-card ${cls}">
             <div class="item-card-header" onclick="toggleCard(this)">
                 <div>
-                    <strong>${item.inventory_number}</strong>
-                    <span class="text-muted ms-1 small">${item.brand || ''} ${item.model || ''}</span>
+                    <strong>${escHtml(item.inventory_number)}</strong>
+                    <span class="text-muted ms-1 small">${escHtml(item.brand)} ${escHtml(item.model)}</span>
                 </div>
                 <div>
                     ${hasPred ? '<span class="badge bg-warning text-dark">Con predecesor</span>' : '<span class="badge bg-info">Nuevo</span>'}
@@ -261,12 +261,12 @@
             </div>
             <div class="item-card-body d-none">
                 <div class="row mb-1">
-                    <div class="col-6"><small class="text-muted">Serial ITCJ</small><br>${item.itcj_serial || '—'}</div>
-                    <div class="col-6"><small class="text-muted">Serial proveedor</small><br>${item.supplier_serial || '—'}</div>
+                    <div class="col-6"><small class="text-muted">Serial ITCJ</small><br>${escHtml(item.itcj_serial) || '—'}</div>
+                    <div class="col-6"><small class="text-muted">Serial proveedor</small><br>${escHtml(item.supplier_serial) || '—'}</div>
                 </div>
                 ${predBlock}
                 <div class="mt-2">
-                    <button class="btn btn-link btn-sm p-0 small" onclick="showItemModal(${item.id})">
+                    <button class="btn btn-link btn-sm p-0 small" onclick="showItemModal(${Number(item.id)})">
                         <i class="fas fa-info-circle"></i> Ver detalle completo
                     </button>
                 </div>
@@ -281,8 +281,8 @@
         const replacedBlock = isReplaced
             ? `<div class="mt-1 pt-1 border-top">
                 <small class="text-danger"><i class="fas fa-arrow-right"></i> Reemplazado por:
-                    <strong>${item.replaced_by.inventory_number}</strong>
-                    — ${item.replaced_by.brand || ''} ${item.replaced_by.model || ''}
+                    <strong>${escHtml(item.replaced_by.inventory_number)}</strong>
+                    — ${escHtml(item.replaced_by.brand)} ${escHtml(item.replaced_by.model)}
                 </small>
                </div>`
             : '<small class="text-success"><i class="fas fa-check"></i> Sin cambios registrados</small>';
@@ -291,8 +291,8 @@
         <div class="item-card ${cls}">
             <div class="item-card-header" onclick="toggleCard(this)">
                 <div>
-                    <strong>${item.inventory_number}</strong>
-                    <span class="text-muted ms-1 small">${item.brand || ''} ${item.model || ''}</span>
+                    <strong>${escHtml(item.inventory_number)}</strong>
+                    <span class="text-muted ms-1 small">${escHtml(item.brand)} ${escHtml(item.model)}</span>
                 </div>
                 <div>
                     ${isReplaced
@@ -303,12 +303,12 @@
             </div>
             <div class="item-card-body d-none">
                 <div class="row mb-1">
-                    <div class="col-6"><small class="text-muted">Serial ITCJ</small><br>${item.itcj_serial || '—'}</div>
-                    <div class="col-6"><small class="text-muted">Serial proveedor</small><br>${item.supplier_serial || '—'}</div>
+                    <div class="col-6"><small class="text-muted">Serial ITCJ</small><br>${escHtml(item.itcj_serial) || '—'}</div>
+                    <div class="col-6"><small class="text-muted">Serial proveedor</small><br>${escHtml(item.supplier_serial) || '—'}</div>
                 </div>
                 ${replacedBlock}
                 <div class="mt-2">
-                    <button class="btn btn-link btn-sm p-0 small" onclick="showItemModal(${item.id})">
+                    <button class="btn btn-link btn-sm p-0 small" onclick="showItemModal(${Number(item.id)})">
                         <i class="fas fa-info-circle"></i> Ver detalle completo
                     </button>
                 </div>
@@ -323,9 +323,9 @@
         };
         const rows = Object.entries(changes).map(([field, val]) =>
             `<tr>
-                <td>${FIELD_LABELS[field] || field}</td>
-                <td class="diff-old">${val.old || '—'}</td>
-                <td class="diff-new">${val.new || '—'}</td>
+                <td>${FIELD_LABELS[field] || escHtml(field)}</td>
+                <td class="diff-old">${escHtml(val.old) || '—'}</td>
+                <td class="diff-new">${escHtml(val.new) || '—'}</td>
             </tr>`
         ).join('');
         return `<table class="table table-sm diff-table mt-1 mb-0">
@@ -366,32 +366,32 @@
             <div class="row">
                 <div class="col-6 col-md-4 mb-2 spec-row">
                     <span class="spec-key d-block">Marca / Modelo</span>
-                    ${item.brand || '—'} ${item.model || ''}
+                    ${escHtml(item.brand) || '—'} ${escHtml(item.model)}
                 </div>
                 <div class="col-6 col-md-4 mb-2 spec-row">
-                    <span class="spec-key d-block">Serial ITCJ</span>${item.itcj_serial || '—'}
+                    <span class="spec-key d-block">Serial ITCJ</span>${escHtml(item.itcj_serial) || '—'}
                 </div>
                 <div class="col-6 col-md-4 mb-2 spec-row">
-                    <span class="spec-key d-block">Serial proveedor</span>${item.supplier_serial || '—'}
+                    <span class="spec-key d-block">Serial proveedor</span>${escHtml(item.supplier_serial) || '—'}
                 </div>
                 <div class="col-6 col-md-4 mb-2 spec-row">
-                    <span class="spec-key d-block">ID TECNM</span>${item.id_tecnm || '—'}
+                    <span class="spec-key d-block">ID TECNM</span>${escHtml(item.id_tecnm) || '—'}
                 </div>
                 <div class="col-6 col-md-4 mb-2 spec-row">
                     <span class="spec-key d-block">Estado</span>
                     ${itemStatusBadge(item.status)}
                 </div>
                 <div class="col-6 col-md-4 mb-2 spec-row">
-                    <span class="spec-key d-block">Adquisición</span>${item.acquisition_date || '—'}
+                    <span class="spec-key d-block">Adquisición</span>${escHtml(item.acquisition_date) || '—'}
                 </div>
             </div>
             <div class="mt-2">
-                <a href="/help-desk/inventory/items/${itemId}" target="_blank" class="btn btn-sm btn-outline-primary">
+                <a href="/help-desk/inventory/items/${Number(itemId)}" target="_blank" class="btn btn-sm btn-outline-primary">
                     <i class="fas fa-external-link-alt"></i> Abrir ficha completa
                 </a>
             </div>`;
         } catch (err) {
-            body.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+            body.innerHTML = `<div class="alert alert-danger">${escHtml(err.message)}</div>`;
         }
     };
 
@@ -440,7 +440,7 @@
                 body: JSON.stringify({ notes: notes || null }),
             });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             const inst = modalInstance('modal-confirm-approve');
             if (inst) inst.hide();
             HelpdeskUtils.showToast(data.message, 'success');
@@ -480,7 +480,7 @@
                 body: JSON.stringify({ notes }),
             });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             HelpdeskUtils.showToast(data.message, 'success');
             _redirectTimer2 = setTimeout(() => {
                 window.HelpdeskPage.navigate(`/help-desk/inventory/campaigns/${CAMPAIGN_ID}`);
@@ -550,7 +550,7 @@
         try {
             const res = await fetch(`/api/help-desk/v2/inventory/campaigns/${CAMPAIGN_ID}/validation-groups`);
             const json = await res.json();
-            if (!json.success) throw new Error(json.error || json.detail?.error || 'Error');
+            if (!json.success) throw new Error(HelpdeskUtils.errorMessage(json, 'Error'));
 
             const groups = json.data.groups || [];
             const summary = json.data.summary || {};
@@ -632,13 +632,13 @@
             <div class="mt-2">
                 ${g.added_count > 0 ? `
                     <div class="small fw-bold text-success mb-1">
-                        <i class="fas fa-plus"></i> Agregados durante la campaña (${g.added_count})
+                        <i class="fas fa-plus"></i> Agregados durante la campaña (${Number(g.added_count)})
                     </div>
                     ${itemsAdded}
                 ` : ''}
                 ${g.removed_count > 0 ? `
                     <div class="small fw-bold text-danger mt-2 mb-1">
-                        <i class="fas fa-minus"></i> Salieron del grupo (${g.removed_count})
+                        <i class="fas fa-minus"></i> Salieron del grupo (${Number(g.removed_count)})
                     </div>
                     ${itemsRemoved}
                 ` : ''}
@@ -657,9 +657,9 @@
                     </div>
                     ${showDiff ? `
                         <div class="text-end small">
-                            <span class="badge bg-light text-dark">${g.kept_count} sin cambio</span>
-                            ${g.added_count > 0 ? `<span class="badge bg-success">+${g.added_count}</span>` : ''}
-                            ${g.removed_count > 0 ? `<span class="badge bg-danger">-${g.removed_count}</span>` : ''}
+                            <span class="badge bg-light text-dark">${Number(g.kept_count)} sin cambio</span>
+                            ${g.added_count > 0 ? `<span class="badge bg-success">+${Number(g.added_count)}</span>` : ''}
+                            ${g.removed_count > 0 ? `<span class="badge bg-danger">-${Number(g.removed_count)}</span>` : ''}
                         </div>
                     ` : ''}
                 </div>

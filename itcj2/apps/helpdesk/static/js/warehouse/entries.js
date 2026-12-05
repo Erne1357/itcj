@@ -66,7 +66,7 @@ const WarehouseEntries = (function () {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body),
             });
-            if (!res.ok) throw new Error((await res.json()).detail?.message || 'Error');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(await res.json(), 'Error'));
             bootstrap.Modal.getInstance(document.getElementById('entryModal')).hide();
             HelpdeskUtils.showToast('Entrada registrada exitosamente.', 'success');
             refreshResults();
@@ -89,7 +89,7 @@ const WarehouseEntries = (function () {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ reason }),
             });
-            if (!res.ok) throw new Error((await res.json()).detail?.message || 'Error al anular');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(await res.json(), 'Error al anular'));
             bootstrap.Modal.getInstance(document.getElementById('voidModal')).hide();
             HelpdeskUtils.showToast('Entrada anulada.', 'success');
             refreshResults();
