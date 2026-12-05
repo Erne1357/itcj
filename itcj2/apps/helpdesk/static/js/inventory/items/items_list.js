@@ -90,7 +90,7 @@
         const itemId = document.getElementById('change-status-item-id').value;
         const newStatus = document.getElementById('new-status').value;
         const notes = document.getElementById('status-notes').value;
-        if (!newStatus) { showToast('Debes seleccionar un estado', 'error'); return; }
+        if (!newStatus) { HelpdeskUtils.showToast('Debes seleccionar un estado', 'error'); return; }
 
         try {
             const response = await fetch(`/api/help-desk/v2/inventory/items/${itemId}/status`, {
@@ -103,14 +103,14 @@
             });
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
-                throw new Error((err.detail && err.detail.error) || err.error || err.message || 'Error al cambiar estado');
+                throw new Error(HelpdeskUtils.errorMessage(err, 'Error al cambiar estado'));
             }
             modalHide('changeStatusModal');
-            showToast('Estado actualizado correctamente', 'success');
+            HelpdeskUtils.showToast('Estado actualizado correctamente', 'success');
             refreshList();
         } catch (error) {
             console.error('Error:', error);
-            showToast(`Error al cambiar estado: ${error.message || 'Error desconocido'}`, 'error');
+            HelpdeskUtils.showToast(`Error al cambiar estado: ${error.message || 'Error desconocido'}`, 'error');
         }
     }
 
@@ -124,11 +124,11 @@
                 body: JSON.stringify({ item_ids: [parseInt(itemId, 10)] }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Error al enviar al limbo');
-            showToast('Equipo enviado al limbo correctamente', 'success');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al enviar al limbo'));
+            HelpdeskUtils.showToast('Equipo enviado al limbo correctamente', 'success');
             refreshList();
         } catch (err) {
-            showToast('Error: ' + err.message, 'error');
+            HelpdeskUtils.showToast('Error: ' + err.message, 'error');
         }
     }
 
@@ -153,7 +153,7 @@
         const ids = (deptSelect.dataset.ids || '').split(',').filter(Boolean).map(Number);
         const deptId = parseInt(deptSelect.value, 10);
         if (!ids.length) return;
-        if (!deptId) { showToast('Selecciona un departamento destino', 'error'); return; }
+        if (!deptId) { HelpdeskUtils.showToast('Selecciona un departamento destino', 'error'); return; }
 
         const btn = document.getElementById('btn-confirm-bulk-transfer');
         btn.disabled = true;
@@ -165,17 +165,17 @@
                 body: JSON.stringify({ item_ids: ids, target_department_id: deptId }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Error al transferir');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al transferir'));
 
             modalHide('bulkTransferModal');
             const transferred = data.transferred_ids ? data.transferred_ids.length : 0;
             const errors = data.errors ? data.errors.length : 0;
             let msg = `${transferred} equipo(s) transferido(s) correctamente.`;
             if (errors) msg += ` ${errors} con errores.`;
-            showToast(msg, transferred > 0 ? 'success' : 'error');
+            HelpdeskUtils.showToast(msg, transferred > 0 ? 'success' : 'error');
             refreshList();
         } catch (err) {
-            showToast('Error: ' + err.message, 'error');
+            HelpdeskUtils.showToast('Error: ' + err.message, 'error');
         } finally {
             btn.disabled = false;
             btn.innerHTML = '<i class="fas fa-exchange-alt"></i> Transferir';
@@ -197,15 +197,15 @@
                 body: JSON.stringify({ item_ids: ids }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Error al enviar al limbo');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al enviar al limbo'));
             const sent = data.sent_ids ? data.sent_ids.length : 0;
             const errors = data.errors ? data.errors.length : 0;
             let msg = `${sent} equipo(s) enviado(s) al limbo.`;
             if (errors) msg += ` ${errors} con errores.`;
-            showToast(msg, sent > 0 ? 'success' : 'error');
+            HelpdeskUtils.showToast(msg, sent > 0 ? 'success' : 'error');
             refreshList();
         } catch (err) {
-            showToast('Error: ' + err.message, 'error');
+            HelpdeskUtils.showToast('Error: ' + err.message, 'error');
         }
     }
 

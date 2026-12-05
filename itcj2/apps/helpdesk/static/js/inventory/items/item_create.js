@@ -425,7 +425,7 @@
                 : '';
             return `
             <div class="user-combo-item px-3 py-2 border-bottom"
-                 data-user-id="${u.id}" data-user-label="${escAttr(u.full_name)}">
+                 data-user-id="${Number(u.id)}" data-user-label="${escAttr(u.full_name)}">
                 <div class="d-flex justify-content-between align-items-center">
                     <strong class="small">${escAttr(u.full_name)}</strong>
                     ${badge}
@@ -565,35 +565,36 @@
     }
 
     function createSpecField(key, config) {
-        const id = `spec_${key}`;
-        const label = config.label || key;
+        const E = HelpdeskUtils.escapeHtml;
+        const id = E(`spec_${key}`);
+        const label = E(config.label || key);
         const required = config.required ? 'required' : '';
         const requiredClass = config.required ? 'required-field' : '';
 
         switch (config.type) {
             case 'text':
                 return `<div class="form-group spec-field"><label for="${id}" class="${requiredClass}">${label}</label>
-                    <input type="text" class="form-control" id="${id}" name="spec_${key}"
-                    placeholder="${config.placeholder || ''}" ${required}></div>`;
+                    <input type="text" class="form-control" id="${id}" name="${id}"
+                    placeholder="${E(config.placeholder || '')}" ${required}></div>`;
             case 'number':
                 return `<div class="form-group spec-field"><label for="${id}" class="${requiredClass}">${label}</label>
-                    <input type="number" class="form-control" id="${id}" name="spec_${key}"
-                    placeholder="${config.placeholder || ''}" min="${config.min || 0}" ${required}></div>`;
+                    <input type="number" class="form-control" id="${id}" name="${id}"
+                    placeholder="${E(config.placeholder || '')}" min="${E(config.min || 0)}" ${required}></div>`;
             case 'select': {
                 const options = config.options || [];
-                const optionsHtml = options.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+                const optionsHtml = options.map(opt => `<option value="${E(opt)}">${E(opt)}</option>`).join('');
                 return `<div class="form-group spec-field"><label for="${id}" class="${requiredClass}">${label}</label>
-                    <select class="form-control" id="${id}" name="spec_${key}" ${required}>
+                    <select class="form-control" id="${id}" name="${id}" ${required}>
                     <option value="">Seleccionar...</option>${optionsHtml}</select></div>`;
             }
             case 'boolean':
                 return `<div class="form-group spec-field"><div class="form-check">
-                    <input type="checkbox" class="form-check-input" id="${id}" name="spec_${key}">
+                    <input type="checkbox" class="form-check-input" id="${id}" name="${id}">
                     <label class="form-check-label" for="${id}">${label}</label></div></div>`;
             case 'textarea':
                 return `<div class="form-group spec-field"><label for="${id}" class="${requiredClass}">${label}</label>
-                    <textarea class="form-control" id="${id}" name="spec_${key}" rows="3"
-                    placeholder="${config.placeholder || ''}" ${required}></textarea></div>`;
+                    <textarea class="form-control" id="${id}" name="${id}" rows="3"
+                    placeholder="${E(config.placeholder || '')}" ${required}></textarea></div>`;
             default:
                 return '';
         }
@@ -781,7 +782,7 @@
             if (items.length === 0) {
                 resultsEl.innerHTML = `<div class="text-center text-muted py-4 small">
                     <i class="fas fa-inbox d-block fa-2x mb-2"></i>
-                    ${q ? 'Sin resultados para "' + q + '"' : 'Sin equipos en este departamento'}
+                    ${q ? 'Sin resultados para "' + HelpdeskUtils.escapeHtml(q) + '"' : 'Sin equipos en este departamento'}
                  </div>`;
                 return;
             }
@@ -789,23 +790,23 @@
             resultsEl.innerHTML = items.map(i => {
                 const desc = [i.brand, i.model].filter(Boolean).join(' ');
                 const sc = _STATUS_COLORS[i.status] || 'secondary';
-                return `<div class="pred-item-card border-bottom px-3 py-2" data-id="${i.id}"
-                         onclick="showPredecessorDetail(${i.id})">
+                return `<div class="pred-item-card border-bottom px-3 py-2" data-id="${Number(i.id)}"
+                         onclick="showPredecessorDetail(${Number(i.id)})">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="overflow-hidden">
                         <div class="fw-bold small text-truncate">
-                            ${i.inventory_number}
+                            ${HelpdeskUtils.escapeHtml(i.inventory_number)}
                             ${i.is_locked ? '<i class="fas fa-lock text-warning ms-1" title="Bloqueado"></i>' : ''}
                         </div>
-                        <div class="text-muted hd-combo-sub">${desc || '—'}</div>
-                        ${i.itcj_serial ? `<div class="text-muted hd-combo-sub">${i.itcj_serial}</div>` : ''}
+                        <div class="text-muted hd-combo-sub">${HelpdeskUtils.escapeHtml(desc || '—')}</div>
+                        ${i.itcj_serial ? `<div class="text-muted hd-combo-sub">${HelpdeskUtils.escapeHtml(i.itcj_serial)}</div>` : ''}
                     </div>
-                    <span class="badge bg-${sc} ms-2 flex-shrink-0">${_STATUS_LABELS[i.status] || i.status}</span>
+                    <span class="badge bg-${sc} ms-2 flex-shrink-0">${HelpdeskUtils.escapeHtml(_STATUS_LABELS[i.status] || i.status)}</span>
                 </div>
             </div>`;
             }).join('');
         } catch (err) {
-            resultsEl.innerHTML = `<div class="text-center text-danger py-3 small">${err.message}</div>`;
+            resultsEl.innerHTML = `<div class="text-center text-danger py-3 small">${HelpdeskUtils.escapeHtml(err.message)}</div>`;
         }
     }
 
@@ -828,7 +829,7 @@
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
             });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
 
             _selectedPredecessorData = data.data;
             _renderPredecessorDetail(data.data);
@@ -837,7 +838,7 @@
             btnCfm.classList.remove('d-none');
         } catch (err) {
             emptyEl.innerHTML = `<div class="text-center text-danger py-4 small">
-                <i class="fas fa-exclamation-circle fa-2x d-block mb-2"></i>${err.message}
+                <i class="fas fa-exclamation-circle fa-2x d-block mb-2"></i>${HelpdeskUtils.escapeHtml(err.message)}
              </div>`;
         }
     }
@@ -851,8 +852,8 @@
             const specItems = Object.entries(item.specifications)
                 .filter(([, v]) => v !== null && v !== '')
                 .map(([k, v]) => `<div class="pred-spec-item">
-                    <small class="text-muted d-block">${_fmtKey(k)}</small>
-                    <span>${v === true ? 'Sí' : v === false ? 'No' : v}</span>
+                    <small class="text-muted d-block">${HelpdeskUtils.escapeHtml(_fmtKey(k))}</small>
+                    <span>${v === true ? 'Sí' : v === false ? 'No' : HelpdeskUtils.escapeHtml(v)}</span>
                 </div>`).join('');
             specsHtml = `<div class="mt-3">
                 <div class="text-muted small fw-bold text-uppercase mb-2">
@@ -861,15 +862,15 @@
         }
 
         const rows = [
-            ['Categoría', item.category ? item.category.name : null],
-            ['Departamento', item.department ? item.department.name : null],
-            ['Asignado a', item.assigned_to_user ? item.assigned_to_user.full_name : 'Global del depto.'],
-            ['Serial ITCJ', item.itcj_serial],
-            ['Serial Prov.', item.supplier_serial],
-            ['ID TecNM', item.id_tecnm],
-            ['Adquisición', item.acquisition_date],
+            ['Categoría', item.category ? HelpdeskUtils.escapeHtml(item.category.name) : null],
+            ['Departamento', item.department ? HelpdeskUtils.escapeHtml(item.department.name) : null],
+            ['Asignado a', item.assigned_to_user ? HelpdeskUtils.escapeHtml(item.assigned_to_user.full_name) : 'Global del depto.'],
+            ['Serial ITCJ', HelpdeskUtils.escapeHtml(item.itcj_serial)],
+            ['Serial Prov.', HelpdeskUtils.escapeHtml(item.supplier_serial)],
+            ['ID TecNM', HelpdeskUtils.escapeHtml(item.id_tecnm)],
+            ['Adquisición', HelpdeskUtils.escapeHtml(item.acquisition_date)],
             ['Garantía', item.warranty_expiration
-                ? `<span class="${item.is_under_warranty ? 'text-success' : 'text-danger'}">${item.warranty_expiration}</span>`
+                ? `<span class="${item.is_under_warranty ? 'text-success' : 'text-danger'}">${HelpdeskUtils.escapeHtml(item.warranty_expiration)}</span>`
                 : null],
         ].filter(([, v]) => v);
 
@@ -881,15 +882,15 @@
         panel.innerHTML = `
         <div class="d-flex justify-content-between align-items-start mb-2">
             <div>
-                <h5 class="mb-0 fw-bold">${item.inventory_number}</h5>
-                <span class="text-muted">${[item.brand, item.model].filter(Boolean).join(' ') || '—'}</span>
+                <h5 class="mb-0 fw-bold">${HelpdeskUtils.escapeHtml(item.inventory_number)}</h5>
+                <span class="text-muted">${HelpdeskUtils.escapeHtml([item.brand, item.model].filter(Boolean).join(' ') || '—')}</span>
             </div>
             <div class="text-end flex-shrink-0 ms-2">
-                <span class="badge bg-${sc}">${_STATUS_LABELS[item.status] || item.status}</span>
+                <span class="badge bg-${sc}">${HelpdeskUtils.escapeHtml(_STATUS_LABELS[item.status] || item.status)}</span>
                 ${item.is_locked ? '<br><span class="badge bg-warning text-dark mt-1"><i class="fas fa-lock me-1"></i>Bloqueado</span>' : ''}
             </div>
         </div><hr class="my-2">${infoHtml}${specsHtml}
-        ${item.notes ? `<div class="mt-3"><small class="text-muted d-block">Notas</small><span class="small">${item.notes}</span></div>` : ''}`;
+        ${item.notes ? `<div class="mt-3"><small class="text-muted d-block">Notas</small><span class="small">${HelpdeskUtils.escapeHtml(item.notes)}</span></div>` : ''}`;
     }
 
     function _fmtKey(key) {
@@ -988,7 +989,7 @@
         if (currentCategory && currentCategory.requires_specs && currentCategory.spec_template) {
             const specifications = {};
             Object.keys(currentCategory.spec_template).forEach(key => {
-                const field = form.querySelector(`[name="spec_${key}"]`);
+                const field = form.querySelector(`[name="${id}"]`);
                 if (field) {
                     if (field.type === 'checkbox') specifications[key] = field.checked;
                     else if (field.value) specifications[key] = field.value;
@@ -1020,8 +1021,8 @@
     }
 
     // ==================== HELPERS ====================
-    function showError(message) { showToast(message, 'error'); }
-    function showSuccess(message) { showToast(message, 'success'); }
+    function showError(message) { HelpdeskUtils.showToast(message, 'error'); }
+    function showSuccess(message) { HelpdeskUtils.showToast(message, 'success'); }
 
     // ==================== MODO MASIVO ====================
     async function loadBulkCategories() {
@@ -1149,35 +1150,36 @@
     }
 
     function createBulkSpecField(key, config) {
-        const id = `bulk_spec_${key}`;
-        const label = config.label || key;
+        const E = HelpdeskUtils.escapeHtml;
+        const id = E(`bulk_spec_${key}`);
+        const label = E(config.label || key);
         const required = config.required ? 'required' : '';
         const requiredClass = config.required ? 'required-field' : '';
 
         switch (config.type) {
             case 'text':
                 return `<div class="form-group spec-field"><label for="${id}" class="${requiredClass}">${label}</label>
-                    <input type="text" class="form-control" id="${id}" name="bulk_spec_${key}"
-                    placeholder="${config.placeholder || ''}" ${required}></div>`;
+                    <input type="text" class="form-control" id="${id}" name="${id}"
+                    placeholder="${E(config.placeholder || '')}" ${required}></div>`;
             case 'number':
                 return `<div class="form-group spec-field"><label for="${id}" class="${requiredClass}">${label}</label>
-                    <input type="number" class="form-control" id="${id}" name="bulk_spec_${key}"
-                    placeholder="${config.placeholder || ''}" min="${config.min || 0}" ${required}></div>`;
+                    <input type="number" class="form-control" id="${id}" name="${id}"
+                    placeholder="${E(config.placeholder || '')}" min="${E(config.min || 0)}" ${required}></div>`;
             case 'select': {
                 const options = config.options || [];
-                const optionsHtml = options.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+                const optionsHtml = options.map(opt => `<option value="${E(opt)}">${E(opt)}</option>`).join('');
                 return `<div class="form-group spec-field"><label for="${id}" class="${requiredClass}">${label}</label>
-                    <select class="form-control" id="${id}" name="bulk_spec_${key}" ${required}>
+                    <select class="form-control" id="${id}" name="${id}" ${required}>
                     <option value="">Seleccionar...</option>${optionsHtml}</select></div>`;
             }
             case 'boolean':
                 return `<div class="form-group spec-field"><div class="form-check">
-                    <input type="checkbox" class="form-check-input" id="${id}" name="bulk_spec_${key}">
+                    <input type="checkbox" class="form-check-input" id="${id}" name="${id}">
                     <label class="form-check-label" for="${id}">${label}</label></div></div>`;
             case 'textarea':
                 return `<div class="form-group spec-field"><label for="${id}" class="${requiredClass}">${label}</label>
-                    <textarea class="form-control" id="${id}" name="bulk_spec_${key}" rows="3"
-                    placeholder="${config.placeholder || ''}" ${required}></textarea></div>`;
+                    <textarea class="form-control" id="${id}" name="${id}" rows="3"
+                    placeholder="${E(config.placeholder || '')}" ${required}></textarea></div>`;
             default:
                 return '';
         }
@@ -1278,9 +1280,9 @@
 
         const summaryHtml = `
         <div class="mb-2"><strong>Cantidad:</strong> ${quantity} equipos</div>
-        ${category ? `<div class="mb-2"><strong>Categoría:</strong> ${category.textContent}</div>` : ''}
-        ${brand ? `<div class="mb-2"><strong>Marca:</strong> ${brand}</div>` : ''}
-        ${model ? `<div class="mb-2"><strong>Modelo:</strong> ${model}</div>` : ''}
+        ${category ? `<div class="mb-2"><strong>Categoría:</strong> ${HelpdeskUtils.escapeHtml(category.textContent)}</div>` : ''}
+        ${brand ? `<div class="mb-2"><strong>Marca:</strong> ${HelpdeskUtils.escapeHtml(brand)}</div>` : ''}
+        ${model ? `<div class="mb-2"><strong>Modelo:</strong> ${HelpdeskUtils.escapeHtml(model)}</div>` : ''}
         ${destinationType ? `<div class="mb-2"><strong>Destino:</strong> ${getDestinationText(destinationType)}</div>` : ''}
     `;
         document.getElementById('bulk-summary').innerHTML = summaryHtml;
@@ -1371,7 +1373,7 @@
         if (currentBulkCategory && currentBulkCategory.requires_specs && currentBulkCategory.spec_template) {
             const specifications = {};
             Object.keys(currentBulkCategory.spec_template).forEach(key => {
-                const field = form.querySelector(`[name="bulk_spec_${key}"]`);
+                const field = form.querySelector(`[name="${id}"]`);
                 if (field) {
                     if (field.type === 'checkbox') specifications[key] = field.checked;
                     else if (field.value) specifications[key] = field.value;
@@ -1437,8 +1439,8 @@
         document.getElementById('bulk-success-count').textContent = result.items.length;
         const detailsHtml = result.items.map(item => `
         <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-            <span><i class="fas fa-check-circle text-success me-2"></i>${item.inventory_number}</span>
-            <small class="text-muted">${item.brand || ''} ${item.model || ''}</small>
+            <span><i class="fas fa-check-circle text-success me-2"></i>${HelpdeskUtils.escapeHtml(item.inventory_number)}</span>
+            <small class="text-muted">${HelpdeskUtils.escapeHtml(item.brand || '')} ${HelpdeskUtils.escapeHtml(item.model || '')}</small>
         </div>`).join('');
         document.getElementById('bulk-success-details').innerHTML = detailsHtml;
         modalShow('bulkSuccessModal');

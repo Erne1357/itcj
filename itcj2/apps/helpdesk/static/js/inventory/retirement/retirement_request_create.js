@@ -64,7 +64,7 @@
         el.searchResults.innerHTML = items.map(item => {
             if (selectedItems.has(item.id)) return '';
             const serial = item.itcj_serial || item.supplier_serial || '—';
-            return `<div class="search-result-item" data-id="${item.id}" data-json='${JSON.stringify({
+            return `<div class="search-result-item" data-id="${Number(item.id)}" data-json="${HelpdeskUtils.escapeHtml(JSON.stringify({
                 id: item.id,
                 inventory_number: item.inventory_number,
                 brand: item.brand,
@@ -72,10 +72,10 @@
                 supplier_serial: item.supplier_serial,
                 itcj_serial: item.itcj_serial,
                 department: item.department ? item.department.name : null,
-            }).replace(/'/g, '&#39;')}'>
-                <span class="fw-bold">${item.inventory_number}</span>
-                <span class="text-muted small ms-1">${item.brand || ''} ${item.model || ''}</span>
-                <span class="float-end text-muted small">${serial}</span>
+            }))}">
+                <span class="fw-bold">${HelpdeskUtils.escapeHtml(item.inventory_number)}</span>
+                <span class="text-muted small ms-1">${HelpdeskUtils.escapeHtml(item.brand || '')} ${HelpdeskUtils.escapeHtml(item.model || '')}</span>
+                <span class="float-end text-muted small">${HelpdeskUtils.escapeHtml(serial)}</span>
             </div>`;
         }).join('') || `<div class="search-result-item text-muted small">Todos los resultados ya están seleccionados</div>`;
         el.searchResults.style.display = 'block';
@@ -122,23 +122,23 @@
         el.selectedList.innerHTML = Array.from(selectedItems.values()).map(({ item, notes }) => {
             const serial = item.itcj_serial || item.supplier_serial || '—';
             const dept   = item.department || '—';
-            return `<div class="item-row" data-id="${item.id}">
+            return `<div class="item-row" data-id="${Number(item.id)}">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <span class="fw-bold">${item.inventory_number}</span>
-                        <span class="text-muted small ms-2">${item.brand || ''} ${item.model || ''}</span>
+                        <span class="fw-bold">${HelpdeskUtils.escapeHtml(item.inventory_number)}</span>
+                        <span class="text-muted small ms-2">${HelpdeskUtils.escapeHtml(item.brand || '')} ${HelpdeskUtils.escapeHtml(item.model || '')}</span>
                         <br>
-                        <small class="text-muted">Serial: ${serial} &bull; Depto: ${dept}</small>
+                        <small class="text-muted">Serial: ${HelpdeskUtils.escapeHtml(serial)} &bull; Depto: ${HelpdeskUtils.escapeHtml(dept)}</small>
                     </div>
-                    <span class="remove-btn ms-2" data-remove="${item.id}" title="Quitar">
+                    <span class="remove-btn ms-2" data-remove="${Number(item.id)}" title="Quitar">
                         <i class="fas fa-times-circle"></i>
                     </span>
                 </div>
                 <div class="mt-2">
                     <input type="text" class="form-control form-control-sm item-notes"
-                           data-item-id="${item.id}"
+                           data-item-id="${Number(item.id)}"
                            placeholder="Notas opcionales para este equipo..."
-                           value="${notes}">
+                           value="${HelpdeskUtils.escapeHtml(notes)}">
                 </div>
             </div>`;
         }).join('');
@@ -222,7 +222,7 @@
             });
             if (!createRes.ok) {
                 const err = await createRes.json();
-                throw new Error(err.detail || 'Error al crear la solicitud');
+                throw new Error(HelpdeskUtils.errorMessage(err, 'Error al crear la solicitud'));
             }
             const created = await createRes.json();
             const reqId = created.data.id;
@@ -235,7 +235,7 @@
                     });
                     if (!genRes.ok) {
                         const err = await genRes.json().catch(() => ({}));
-                        throw new Error((err.detail && err.detail.error) || 'Error al generar el oficio');
+                        throw new Error(HelpdeskUtils.errorMessage(err, 'Error al generar el oficio'));
                     }
                     const blob = await genRes.blob();
                     const url = URL.createObjectURL(blob);
@@ -266,7 +266,7 @@
                 });
                 if (!submitRes.ok) {
                     const err = await submitRes.json();
-                    throw new Error(err.detail || 'Error al enviar la solicitud');
+                    throw new Error(HelpdeskUtils.errorMessage(err, 'Error al enviar la solicitud'));
                 }
 
             } else {

@@ -100,7 +100,7 @@
             e.preventDefault();
 
             const deptId = parseInt(getDepartmentId(), 10);
-            if (!deptId) { showToast('Selecciona primero el departamento del equipo.', 'error'); return; }
+            if (!deptId) { HelpdeskUtils.showToast('Selecciona primero el departamento del equipo.', 'error'); return; }
 
             const firstName = document.getElementById('inactive-first-name').value.trim();
             const lastName = document.getElementById('inactive-last-name').value.trim();
@@ -109,7 +109,7 @@
             const email = document.getElementById('inactive-email').value.trim();
 
             if (!firstName || !lastName || !username) {
-                showToast('Nombre, apellido y username son obligatorios.', 'error');
+                HelpdeskUtils.showToast('Nombre, apellido y username son obligatorios.', 'error');
                 return;
             }
 
@@ -154,10 +154,10 @@
 
                 const newUser = data.data;
                 bsModal().hide();
-                showToast(`Usuario ${newUser.full_name} creado. Se seleccionó automáticamente.`, 'success');
+                HelpdeskUtils.showToast(`Usuario ${newUser.full_name} creado. Se seleccionó automáticamente.`, 'success');
                 onCreated(newUser);
             } catch (err) {
-                showToast(err.message, 'error');
+                HelpdeskUtils.showToast(err.message, 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-save"></i> Crear usuario';

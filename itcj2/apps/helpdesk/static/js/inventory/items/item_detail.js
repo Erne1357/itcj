@@ -202,7 +202,7 @@
 
         container.innerHTML = `
             <span class="badge text-bg-${statusInfo.color} hd-badge-lg">
-                <span class="status-indicator"></span>${statusInfo.text}
+                <span class="status-indicator"></span>${escapeHtml(statusInfo.text)}
             </span>
             ${lockBadge}
             ${deptBadge}
@@ -217,7 +217,7 @@
         const container = document.getElementById('header-actions');
 
         const createTicketBtn = `
-            <a href="/help-desk/user/create?item=${item.id}" class="btn btn-success btn-sm">
+            <a href="/help-desk/user/create?item=${Number(item.id)}" class="btn btn-success btn-sm">
                 <i class="fas fa-plus-circle"></i> <span class="d-none d-sm-inline">Crear Ticket</span>
             </a>`;
 
@@ -268,7 +268,7 @@
         if (!IS_ADMIN || !currentItem.is_locked) return '';
         return `<button type="button" class="btn btn-xs btn-outline-warning ms-2 py-0 px-1"
                     title="Editar campo bloqueado"
-                    onclick="openEditLockedField('${field}','${label}','${(currentVal || '').replace(/'/g, "\\'")}')">
+                    onclick="openEditLockedField(${escapeHtml(JSON.stringify(field))},${escapeHtml(JSON.stringify(label))},${escapeHtml(JSON.stringify(currentVal || ''))})">
                     <i class="fas fa-lock-open" style="font-size:.7rem;"></i>
                 </button>`;
     }
@@ -284,7 +284,7 @@
 
             <div class="info-label">Categoría</div>
             <div class="info-value">
-                <i class="${item.category?.icon || 'fas fa-box'} me-2"></i>
+                <i class="${escapeHtml(item.category?.icon || 'fas fa-box')} me-2"></i>
                 ${escapeHtml(item.category?.name || 'N/A')}
             </div>
 
@@ -371,9 +371,9 @@
 
             <div class="info-label mb-0">Tickets Relacionados</div>
             <div class="info-value mb-0">
-                <span class="badge text-bg-info">${item.tickets_count || 0} Total</span>
+                <span class="badge text-bg-info">${Number(item.tickets_count) || 0} Total</span>
                 ${item.active_tickets_count > 0 ? `
-                    <span class="badge text-bg-warning">${item.active_tickets_count} Activos</span>
+                    <span class="badge text-bg-warning">${Number(item.active_tickets_count)} Activos</span>
                 ` : ''}
             </div>
         `;
@@ -416,7 +416,7 @@
                 <div class="alert alert-${alertClass} mb-0 py-2">
                     <i class="fas fa-${icon} me-2"></i>
                     <strong>Garantía Vigente</strong><br>
-                    <span class="h5 mb-0">${days} días restantes</span><br>
+                    <span class="h5 mb-0">${Number(days)} días restantes</span><br>
                     <small class="text-muted">Vence: ${formatDate(item.warranty_expiration)}</small>
                 </div>
             `;
@@ -461,7 +461,7 @@
         if (item.maintenance_frequency_days) {
             html += `
                 <div class="info-label">Frecuencia</div>
-                <div class="info-value">Cada ${item.maintenance_frequency_days} días</div>
+                <div class="info-value">Cada ${Number(item.maintenance_frequency_days)} días</div>
             `;
         }
 
@@ -595,7 +595,7 @@
             const meta = getEventMeta(event.event_type);
             const diffBlock = renderEventDiff(event);
             const ticketLink = event.related_ticket
-                ? `<a href="/help-desk/user/tickets/${event.related_ticket.id}" class="badge text-bg-info ms-1">
+                ? `<a href="/help-desk/user/tickets/${Number(event.related_ticket.id)}" class="badge text-bg-info ms-1">
                        <i class="fas fa-ticket-alt"></i> #${escapeHtml(event.related_ticket.ticket_number || event.related_ticket.id)}
                    </a>`
                 : '';
@@ -762,7 +762,7 @@
             const statusBadge = getTicketStatusBadge(ticket.status);
             const priorityBadge = getTicketPriorityBadge(ticket.priority);
             html += `
-                <a href="/help-desk/user/tickets/${ticket.id}" class="list-group-item list-group-item-action">
+                <a href="/help-desk/user/tickets/${Number(ticket.id)}" class="list-group-item list-group-item-action">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <strong>${escapeHtml(ticket.ticket_number)}</strong> - ${escapeHtml(ticket.title)}
@@ -770,8 +770,8 @@
                             <small class="text-muted">${formatDateTime(ticket.created_at)}</small>
                         </div>
                         <div class="text-end">
-                            <span class="badge text-bg-${statusBadge.color}">${statusBadge.text}</span>
-                            <span class="badge text-bg-${priorityBadge.color}">${priorityBadge.text}</span>
+                            <span class="badge text-bg-${statusBadge.color}">${escapeHtml(statusBadge.text)}</span>
+                            <span class="badge text-bg-${priorityBadge.color}">${escapeHtml(priorityBadge.text)}</span>
                         </div>
                     </div>
                 </a>
@@ -822,7 +822,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || 'Error al actualizar');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al actualizar'));
             }
 
             modalHide('editBasicInfoModal');
@@ -887,7 +887,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || 'Error al asignar');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al asignar'));
             }
 
             modalHide('assignUserModal');
@@ -914,7 +914,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || 'Error al liberar');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al liberar'));
             }
 
             showSuccess('Equipo liberado correctamente');
@@ -951,7 +951,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || 'Error al cambiar estado');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al cambiar estado'));
             }
 
             modalHide('changeStatusModal');
@@ -986,7 +986,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || 'Error al dar de baja');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al dar de baja'));
             }
 
             modalHide('deactivateModal');
@@ -1008,10 +1008,10 @@
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
             });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             renderVersionChain(data.data);
         } catch (err) {
-            container.innerHTML = `<div class="alert alert-danger small">${err.message}</div>`;
+            container.innerHTML = `<div class="alert alert-danger small">${escapeHtml(err.message)}</div>`;
         }
     }
 
@@ -1045,11 +1045,11 @@
 
                 html += `
                 <div class="version-node ${isCurrent ? 'version-node--current' : ''} ${!isActive ? 'version-node--inactive' : ''}">
-                    <a href="/help-desk/inventory/items/${node.id}" ${isCurrent ? 'class="fw-bold"' : 'class="text-muted"'}>
+                    <a href="/help-desk/inventory/items/${Number(node.id)}" ${isCurrent ? 'class="fw-bold"' : 'class="text-muted"'}>
                         <i class="fas fa-${isActive ? 'desktop' : 'archive'} me-1"></i>
-                        ${node.inventory_number}
+                        ${escapeHtml(node.inventory_number)}
                     </a>
-                    <div class="small text-muted">${node.brand || ''} ${node.model || ''}</div>
+                    <div class="small text-muted">${escapeHtml(node.brand || '')} ${escapeHtml(node.model || '')}</div>
                     <div class="small text-muted">${year}</div>
                     ${isCurrent ? '<span class="badge bg-primary mt-1">Este equipo</span>' : ''}
                     ${node.is_latest && !isCurrent ? '<span class="badge bg-success mt-1">Más reciente</span>' : ''}
@@ -1116,15 +1116,15 @@
 
             results.innerHTML = items.map(i => `
                 <div class="list-group-item list-group-item-action py-2 px-3 predecessor-option"
-                     style="cursor:pointer;" data-id="${i.id}"
-                     onclick="selectPredecessor(${i.id}, this)">
-                    <strong>${i.inventory_number}</strong>
-                    <span class="text-muted small ms-1">${i.brand || ''} ${i.model || ''}</span>
+                     style="cursor:pointer;" data-id="${Number(i.id)}"
+                     onclick="selectPredecessor(${Number(i.id)}, this)">
+                    <strong>${escapeHtml(i.inventory_number)}</strong>
+                    <span class="text-muted small ms-1">${escapeHtml(i.brand || '')} ${escapeHtml(i.model || '')}</span>
                     ${i.is_latest_version ? '' : '<span class="badge bg-warning text-dark ms-1">Ya tiene sucesor</span>'}
                     ${!i.is_active ? '<span class="badge bg-secondary ms-1">Dado de baja</span>' : ''}
                 </div>`).join('');
         } catch (err) {
-            results.innerHTML = `<div class="text-center text-danger small py-3">${err.message}</div>`;
+            results.innerHTML = `<div class="text-center text-danger small py-3">${escapeHtml(err.message)}</div>`;
         }
     }
 
@@ -1151,7 +1151,7 @@
                 body: JSON.stringify({ predecessor_item_id: selectedPredecessorId }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Error al vincular');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al vincular'));
 
             modalHide('linkPredecessorModal');
             showSuccess('Equipo vinculado correctamente');
@@ -1176,7 +1176,7 @@
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Error al desvincular');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al desvincular'));
             showSuccess('Predecesor desvinculado');
             loadItemDetail();
         } catch (err) {
@@ -1213,7 +1213,7 @@
             });
 
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Error al actualizar');
+            if (!response.ok) throw new Error(HelpdeskUtils.errorMessage(result, 'Error al actualizar'));
 
             modalHide('editLockedFieldModal');
             showSuccess('Campo actualizado. El cambio quedó registrado en el historial.');
@@ -1259,7 +1259,7 @@
             );
 
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Error al desbloquear');
+            if (!response.ok) throw new Error(HelpdeskUtils.errorMessage(result, 'Error al desbloquear'));
 
             modalHide('unlockItemModal');
             showSuccess('Equipo desbloqueado. El cambio quedó registrado en el historial.');
@@ -1291,7 +1291,8 @@
 
         let html = '<div class="row">';
         Object.entries(specTemplate).forEach(([key, fieldDef]) => {
-            const label = fieldDef.label || formatSpecLabel(key);
+            const label = escapeHtml(fieldDef.label || formatSpecLabel(key));
+            const k = escapeHtml(key);
             const required = fieldDef.required ? 'required' : '';
             const requiredMark = fieldDef.required ? ' <span class="text-danger">*</span>' : '';
             const currentValue = currentSpecs[key];
@@ -1300,11 +1301,11 @@
             html += `<label>${label}${requiredMark}</label>`;
 
             if (fieldDef.type === 'select') {
-                html += `<select class="form-control" name="${key}" id="spec-${key}" ${required}>`;
+                html += `<select class="form-control" name="${k}" id="spec-${k}" ${required}>`;
                 html += `<option value="">Seleccionar...</option>`;
                 (fieldDef.options || []).forEach(opt => {
                     const selected = currentValue === opt ? 'selected' : '';
-                    html += `<option value="${opt}" ${selected}>${opt}</option>`;
+                    html += `<option value="${escapeHtml(opt)}" ${selected}>${escapeHtml(opt)}</option>`;
                 });
                 html += `</select>`;
             } else if (fieldDef.type === 'boolean') {
@@ -1312,17 +1313,17 @@
                 html += `
                     <div class="mt-2">
                         <div class="form-check">
-                            <input type="checkbox" class="form-check-input" name="${key}" id="spec-${key}" ${checked}>
-                            <label class="form-check-label" for="spec-${key}">Sí</label>
+                            <input type="checkbox" class="form-check-input" name="${k}" id="spec-${k}" ${checked}>
+                            <label class="form-check-label" for="spec-${k}">Sí</label>
                         </div>
                     </div>
                 `;
             } else if (fieldDef.type === 'number') {
                 const val = currentValue !== undefined && currentValue !== null ? currentValue : '';
-                html += `<input type="number" class="form-control" name="${key}" id="spec-${key}" value="${val}" ${required} min="0" step="any">`;
+                html += `<input type="number" class="form-control" name="${k}" id="spec-${k}" value="${escapeHtml(val)}" ${required} min="0" step="any">`;
             } else {
                 const val = currentValue !== undefined && currentValue !== null ? escapeHtml(String(currentValue)) : '';
-                html += `<input type="text" class="form-control" name="${key}" id="spec-${key}" value="${val}" ${required}>`;
+                html += `<input type="text" class="form-control" name="${k}" id="spec-${k}" value="${val}" ${required}>`;
             }
 
             html += `</div></div>`;
@@ -1370,7 +1371,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || 'Error al actualizar especificaciones');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al actualizar especificaciones'));
             }
 
             modalHide('editSpecsModal');
@@ -1440,8 +1441,7 @@
     }
 
     function escapeHtml(text) {
-        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-        return text.replace(/[&<>"']/g, m => map[m]);
+        return HelpdeskUtils.escapeHtml(text);
     }
 
     function hideLoading() {
@@ -1479,8 +1479,8 @@
         `;
     }
 
-    function showSuccess(message) { showToast(message, 'success'); }
-    function showError(message) { showToast(message, 'error'); }
+    function showSuccess(message) { HelpdeskUtils.showToast(message, 'success'); }
+    function showError(message) { HelpdeskUtils.showToast(message, 'error'); }
 
     // Exponer funciones usadas en onclick generado dinámicamente
     window.openEditModal = openEditModal;
