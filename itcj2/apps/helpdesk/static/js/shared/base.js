@@ -31,7 +31,10 @@ async function performLogout() {
 }
 
 // Sidebar logout handler
-document.getElementById('sidebarLogout')?.addEventListener('click', performLogout);
+// Delegado: tras Atrás htmx restaura el <body> con nodos nuevos sin listeners.
+document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#sidebarLogout')) performLogout();
+});
 
 // Initialize Helpdesk Notification FAB Widget
 document.addEventListener('DOMContentLoaded', () => {
@@ -105,6 +108,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (typeof _hdPrevBeforeRemoved === 'function') return _hdPrevBeforeRemoved(node);
         };
+        // Scripts ya ejecutados y marcados text/hd-ran (snapshot del historial): no
+        // morfearlos, o idiomorph les quita el type y quedan como JS nunca ejecutado.
+        var _hdPrevBeforeMorphed = Idiomorph.defaults.callbacks.beforeNodeMorphed;
+        Idiomorph.defaults.callbacks.beforeNodeMorphed = function (oldNode, newNode) {
+            if (oldNode && oldNode.nodeName === 'SCRIPT' && oldNode.getAttribute &&
+                    oldNode.getAttribute('type') === 'text/hd-ran') {
+                return false;
+            }
+            if (typeof _hdPrevBeforeMorphed === 'function') return _hdPrevBeforeMorphed(oldNode, newNode);
+            return true;
+        };
         Idiomorph.defaults.callbacks._hdFabPatched = true;
     }
 
@@ -112,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
     var currentKey = null;
     var loadedModules = {};   // src -> true (evita recargar/re-declarar módulos)
     var boostUrlsRe = null;   // RegExp de páginas migradas (data-hd-boost-urls)
+    var restoring = false;    // true desde historyRestore hasta el 1er init() de la página
 
     // Un modal abierto al navegar deja rastro en <body>: `.modal-backdrop` sí lo
     // borra idiomorph, pero la clase `modal-open` y los estilos inline que pone
@@ -213,8 +228,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function setup() {
         var hooks = currentKey && registry[currentKey];
         if (hooks && typeof hooks.init === 'function') {
+            // Señal para el init() de la página: ¿viene del caché del historial? (cubre
+            // también la carga diferida del módulo, que ocurre después del historyRestore).
+            window.__hdRestored = restoring;
             try { hooks.init(); }
             catch (e) { console.error('[HelpdeskPage] init ' + currentKey + ':', e); }
+            finally { window.__hdRestored = false; restoring = false; }
         }
     }
 
@@ -417,13 +436,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // afterSettle: tras swap boosteado. historyRestore: tras back/forward del browser
     // (htmx restaura el HTML cacheado) → re-sincroniza shell + corre init/destroy de la nueva página.
-    document.body.addEventListener('htmx:afterSettle', function () { bindSidebar(); activate(); restoreFilterPanel(); });
-    // window.__hdRestored: señal síncrona para el init() de la página (¿viene del caché del historial?).
+    document.body.addEventListener('htmx:afterSettle', function () { restoring = false; bindSidebar(); activate(); restoreFilterPanel(); });
+    // restoring → setup() publica window.__hdRestored para el init() de la página.
     document.body.addEventListener('htmx:historyRestore', function () {
-        window.__hdRestored = true;
-        try { bindSidebar(); activate(); restoreFilterPanel(); } finally { window.__hdRestored = false; }
+        restoring = true;
+        // El restore es innerHTML (no morph): los nodos son copias sin listeners y los
+        // scripts del snapshot ya no se re-ejecutan, así que se recrea el shell móvil.
+        // close() primero: `sidebar-open` vive en <body> y sobrevive al restore.
+        var Shell = window.mobileAppShell && window.mobileAppShell.constructor;
+        if (Shell) {
+            try { window.mobileAppShell.close(); } catch (e) { /* nodos viejos */ }
+            window.mobileAppShell = new Shell();
+        }
+        try { bindSidebar(); activate(); restoreFilterPanel(); } finally { if (currentKey && registry[currentKey]) restoring = false; }
     });
-    document.body.addEventListener('htmx:beforeRequest', navStart);
+    document.body.addEventListener('htmx:beforeRequest', function (e) { restoring = false; navStart(e); });
     document.body.addEventListener('htmx:afterRequest', navEnd);
 
     window.HelpdeskPage = { register: register, page: register, navigate: navigate, refresh: refresh };
