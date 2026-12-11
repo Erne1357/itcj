@@ -115,6 +115,14 @@ class HelpdeskAPI {
         return this.request(`/tickets/${ticketId}/comments`);
     }
 
+    async markCommentsRead(ticketId) {
+        return this.request(`/tickets/${ticketId}/comments/read`, { method: 'POST' });
+    }
+
+    async markAllCommentsRead() {
+        return this.request('/comments/inbox/read', { method: 'POST' });
+    }
+
     async addComment(ticketId, content, isInternal = false) {
         return this.request(`/tickets/${ticketId}/comments`, {
             method: 'POST',

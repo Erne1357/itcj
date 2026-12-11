@@ -6,11 +6,27 @@ import logging
 from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, Request
-from itcj2.dependencies import DbSession, require_perms
+from itcj2.dependencies import DbSession, require_app, require_perms
 from itcj2.apps.helpdesk.schemas.comments import CreateCommentRequest, UpdateCommentRequest
 
 router = APIRouter(tags=["helpdesk-comments"])
 logger = logging.getLogger(__name__)
+
+
+@router.post("/inbox/read")
+def mark_inbox_read(
+    user: dict = require_app("helpdesk"),
+    db: DbSession = None,
+):
+    """Marca leída toda mi bandeja de comentarios (el alcance de la bandeja)."""
+    from itcj2.apps.helpdesk.services.comment_inbox_service import CommentInboxService
+    from itcj2.core.api.notifications import _push_counts_to_user
+
+    user_id = int(user["sub"])
+    count = CommentInboxService.mark_read(db, user_id)
+    if count:
+        _push_counts_to_user(db, user_id)
+    return {"success": True, "count": count}
 
 
 @router.get("/ticket/{ticket_id}")
