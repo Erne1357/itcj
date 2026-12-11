@@ -88,8 +88,7 @@
         setupCommentsUI();
         setupWebSocketListeners();
         // El HTML cacheado por el historial trae comentarios/chips ya leídos como sin leer.
-        refreshTab('comments');
-        if (window.__hdRestored) ['assigned', 'inProgress', 'resolved'].forEach(refreshTab);
+        if (window.__hdRestored) ['comments', 'assigned', 'inProgress', 'resolved'].forEach(refreshTab);
     }
 
     // ==================== COMENTARIOS SIN LEER ====================
@@ -130,8 +129,8 @@
 
     function setupCommentsUI() {
         var kpi = document.getElementById('commentsKpi');
-        if (kpi && !kpi.dataset.bound) {
-            kpi.dataset.bound = '1';
+        if (kpi && !kpi._hdBound) {
+            kpi._hdBound = true; // expando: el snapshot de htmx conserva atributos, no listeners
             kpi.addEventListener('click', function () {
                 var tabBtn = document.getElementById('comments-tab');
                 if (!tabBtn) return;
@@ -141,13 +140,13 @@
             });
         }
         var all = document.getElementById('btnMarkAllCommentsRead');
-        if (all && !all.dataset.bound) {
-            all.dataset.bound = '1';
+        if (all && !all._hdBound) {
+            all._hdBound = true; // expando: el snapshot de htmx conserva atributos, no listeners
             all.addEventListener('click', function () { _markAllRead(all); });
         }
         var pane = document.getElementById('hd-tab-comments');
-        if (pane && !pane.dataset.bound) {
-            pane.dataset.bound = '1';
+        if (pane && !pane._hdBound) {
+            pane._hdBound = true; // expando: el snapshot de htmx conserva atributos, no listeners
             pane.addEventListener('click', function (e) {
                 var btn = e.target.closest('[data-mark-read]');
                 if (btn && pane.contains(btn)) _markRead(btn);

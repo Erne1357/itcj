@@ -209,6 +209,7 @@ def test_fila_desaparecida_entre_sentencias_se_omite(db_session, monkeypatch):
 
     monkeypatch.setattr(db_session, "execute", execute)
     assert CommentInboxService.inbox(db_session, m.tech.id) == {"rows": [], "total": 0}
+    assert len(llamadas) == 2  # la 2.ª sentencia sí se ejecutó
 
 
 @pytest.mark.parametrize("url, metodo", [
