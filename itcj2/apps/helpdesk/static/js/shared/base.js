@@ -40,6 +40,7 @@ document.addEventListener('click', function (e) {
 document.addEventListener('DOMContentLoaded', () => {
     if (window.AppNotificationFAB) {
         const helpdeskNotifications = new AppNotificationFAB('helpdesk');
+        window.__hdFab = helpdeskNotifications;   // HelpdeskPage lo re-enlaza tras Atrás
         console.log('[Helpdesk] Notification FAB widget initialized');
     } else {
         console.error('[Helpdesk] AppNotificationFAB not loaded');
@@ -447,7 +448,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (Shell) {
             try { window.mobileAppShell.close(); } catch (e) { /* nodos viejos */ }
             window.mobileAppShell = new Shell();
+            window.mobileAppShell.close();   // un snapshot con el drawer .active no debe volver abierto
         }
+        // La campanita: sus nodos también son copias nuevas (el FAB suprimido en iframe no tiene nada que re-enlazar).
+        var fab = window.__hdFab;
+        if (fab && !fab.suppressed && typeof fab.attachEventListeners === 'function') {
+            try { fab.attachEventListeners(); } catch (e) { console.error('[HelpdeskPage] FAB:', e); }
+        }
+        // activate() sale temprano si la clave no cambia (A → B del mismo tipo → Atrás) y el
+        // DOM restaurado quedaría sin init: destruir la página saliente UNA vez y anular la
+        // clave fuerza a activate() a hacer un único setup() sobre los nodos nuevos.
+        teardown();
+        currentKey = null;
         try { bindSidebar(); activate(); restoreFilterPanel(); } finally { if (currentKey && registry[currentKey]) restoring = false; }
     });
     document.body.addEventListener('htmx:beforeRequest', function (e) { restoring = false; navStart(e); });
