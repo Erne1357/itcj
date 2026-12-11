@@ -57,6 +57,36 @@ document.addEventListener('DOMContentLoaded', () => {
     'use strict';
     if (window.HelpdeskPage) return;            // singleton
 
+    // --- Atrás/Adelante: no re-ejecutar los scripts de la página ---------------
+    // htmx restaura el <body> desde su caché con un innerHTML swap y re-ejecuta
+    // cada <script> del snapshot (bootstrap, alpine, este mismo archivo…): eso
+    // re-declara clases (`AppNotificationFAB`, `TicketWarehouse`) y duplica
+    // listeners/sockets. Cache-miss → recarga completa (así el server nunca ve
+    // HX-History-Restore-Request y no devuelve un fragmento).
+    if (window.htmx && window.htmx.config) window.htmx.config.refreshOnHistoryMiss = true;
+
+    // Cache-hit: antes de clonar el snapshot, los scripts ya ejecutados pasan a un
+    // tipo inerte (en el DOM vivo no cambia nada; el clon lo hereda y htmx no lo corre).
+    // `application/json` (#hd-origins) no se toca: el JS lo lee.
+    document.body.addEventListener('htmx:beforeHistorySave', function (e) {
+        var root = (e.detail && e.detail.historyElt) || document.body;
+        root.querySelectorAll('script').forEach(function (s) {
+            var t = (s.getAttribute('type') || '').trim().toLowerCase();
+            if (t === '' || t === 'text/javascript' || t === 'application/javascript' || t === 'module') {
+                s.setAttribute('type', 'text/hd-ran');
+            }
+        });
+    });
+
+    // Purga única: los snapshots guardados antes de este fix (localStorage persiste)
+    // re-ejecutarían scripts una vez al restaurarse.
+    try {
+        if (localStorage.getItem('hd-history-v') !== '2') {
+            localStorage.removeItem('htmx-history-cache');
+            localStorage.setItem('hd-history-v', '2');
+        }
+    } catch (e) { /* localStorage bloqueado */ }
+
     // --- Morph-safety: preservar widgets inyectados por JS en runtime ---
     // El FAB de notificaciones (#notifFab-/#notifPanel-) se inserta en <body> en
     // runtime y NO existe en el HTML del servidor. Con hx-swap="morph:innerHTML"
@@ -239,8 +269,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Sidebar móvil: cierre delegado (morph-safe) sobre #appSidebar (id estable).
     function bindSidebar() {
         var sidebar = document.getElementById('appSidebar');
-        if (sidebar && sidebar.dataset.hdDelegated !== '1') {
-            sidebar.dataset.hdDelegated = '1';
+        // Expando JS, no data-*: el snapshot del historial conserva el atributo pero no el listener.
+        if (sidebar && !sidebar._hdDelegated) {
+            sidebar._hdDelegated = true;
             sidebar.addEventListener('click', function (e) {
                 if (e.target.closest('.app-sidebar-item')) {
                     setTimeout(function () {
