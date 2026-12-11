@@ -69,12 +69,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // tipo inerte (en el DOM vivo no cambia nada; el clon lo hereda y htmx no lo corre).
     // `application/json` (#hd-origins) no se toca: el JS lo lee.
     document.body.addEventListener('htmx:beforeHistorySave', function (e) {
+        // También el <head>: head-support lo guarda y lo restaura (ahí viven los módulos que inyecta loadModules).
         var root = (e.detail && e.detail.historyElt) || document.body;
-        root.querySelectorAll('script').forEach(function (s) {
-            var t = (s.getAttribute('type') || '').trim().toLowerCase();
-            if (t === '' || t === 'text/javascript' || t === 'application/javascript' || t === 'module') {
-                s.setAttribute('type', 'text/hd-ran');
-            }
+        [document.head, root].forEach(function (el) {
+            el.querySelectorAll('script').forEach(function (s) {
+                var t = (s.getAttribute('type') || '').trim().toLowerCase();
+                if (t === '' || t === 'text/javascript' || t === 'application/javascript' || t === 'module') {
+                    s.setAttribute('type', 'text/hd-ran');
+                }
+            });
         });
     });
 
