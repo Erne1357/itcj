@@ -147,6 +147,8 @@ def test_pagina_kpi_y_pestana(client, db_session):
     assert 'id="commentsBadge"' in h and 'id="hd-tab-comments"' in h
     assert "myTicketsCount" not in h
     assert 'data-tech-area="soporte"' in h
+    # Sin .nav-item: `.nav-fill .nav-item` lo estiraría como una pestaña más.
+    assert re.search(r'<li class="hd-tab-divider"', h)
 
 
 def test_chip_en_tarjeta(client, db_session):
@@ -157,5 +159,5 @@ def test_chip_en_tarjeta(client, db_session):
     h = client.get(f"{PAGE_URL}?tab=assigned", headers=m.htmx).text
     cards = re.findall(r'<a class="hd-ticket-card".*?</a>', h, re.S)
     por_folio = {c: x for x in cards for c in (con.ticket_number, sin.ticket_number) if c in x}
-    assert re.search(r'hd-unread-chip[^>]*>.*?</i>2<', por_folio[con.ticket_number], re.S)
+    assert re.search(r'hd-unread-chip[^>]*>.*?</i>2 nuevos<', por_folio[con.ticket_number], re.S)
     assert "hd-unread-chip" not in por_folio[sin.ticket_number]

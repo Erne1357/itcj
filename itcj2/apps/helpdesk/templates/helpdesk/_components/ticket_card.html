@@ -32,7 +32,7 @@
     <div class="col-md-{{ 6 if show_people else 9 }}">
       <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
         <span class="fw-bold text-primary">{{ ticket.ticket_number }}</span>
-        {% if unread_comments %}<span class="hd-unread-chip" title="Comentarios sin leer"><i class="fas fa-comment-dots me-1"></i>{{ unread_comments }}</span>{% endif %}
+        {% if unread_comments %}<span class="hd-unread-chip"><i class="fas fa-comment-dots me-1" aria-hidden="true"></i>{{ unread_comments }} nuevo{{ 's' if unread_comments != 1 }}</span>{% endif %}
         {{ area_badge(ticket.area) }}
         {% if ticket.category %}{{ category_badge(ticket.category.name) }}{% endif %}
         {{ priority_badge(ticket.priority) }}

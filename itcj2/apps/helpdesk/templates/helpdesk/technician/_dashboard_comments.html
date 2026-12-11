@@ -27,7 +27,7 @@
           <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
             <span class="fw-bold text-primary">{{ r.ticket_number }}</span>
             {{ status_badge(r.status) }}
-            <span class="hd-unread-chip" title="Comentarios sin leer"><i class="fas fa-comment-dots me-1"></i>{{ r.unread }}</span>
+            <span class="hd-unread-chip"><i class="fas fa-comment-dots me-1" aria-hidden="true"></i>{{ r.unread }} nuevo{{ 's' if r.unread != 1 }}</span>
           </div>
           <div class="hd-ticket-card__title">{{ r.title }}</div>
           <div class="hd-comment-row__preview">

@@ -23,7 +23,7 @@
 
 /* Separador neutro entre las pestañas de trabajo y la de comentarios */
 .hd-tab-divider {
-    width: 1px;
+    flex: 0 0 1px; /* sin .nav-item: .nav-fill .nav-item lo estiraría como pestaña */
     align-self: stretch;
     margin: 0.5rem;
     background: var(--hd-border);
