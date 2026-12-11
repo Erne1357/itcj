@@ -6,7 +6,6 @@ Se alimenta de los `core_notifications` tipo TICKET_COMMENT que ya crea
 from datetime import datetime
 
 from sqlalchemy import Integer, case, cast, func, select, update
-from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from itcj2.apps.helpdesk.models.comment import Comment
@@ -56,16 +55,23 @@ class CommentInboxService:
         if not rows:
             return {"rows": [], "total": 0}
 
-        last = _joined(select(
+        ranked = _joined(select(
             Comment.ticket_id, Comment.id, Comment.content, Comment.is_internal, Comment.created_at,
-            User.full_name.label("author_name"),
-        )).outerjoin(User, User.id == Comment.author_id).where(*_scope(user_id)).ext(
-            distinct_on(Comment.ticket_id)).order_by(Comment.ticket_id, Comment.created_at.desc(), Comment.id.desc())
+            Comment.author_id,
+            func.row_number().over(
+                partition_by=Comment.ticket_id,
+                order_by=(Comment.created_at.desc(), Comment.id.desc())).label("rn"),
+        )).where(*_scope(user_id)).subquery()
+        last = (select(ranked.c.ticket_id, ranked.c.id, ranked.c.content, ranked.c.is_internal,
+                       ranked.c.created_at, User.full_name.label("author_name"))
+                .outerjoin(User, User.id == ranked.c.author_id).where(ranked.c.rn == 1))
         last_by_ticket = {r.ticket_id: r for r in db.execute(last)}
 
         out = []
         for r in rows:
-            lc = last_by_ticket[r.id]
+            lc = last_by_ticket.get(r.id)
+            if lc is None:  # carrera entre las 2 sentencias: ya se leyó/cerró/reasignó
+                continue
             out.append({
                 "ticket_id": r.id, "ticket_number": r.ticket_number, "title": r.title,
                 "status": r.status, "unread": r.unread,

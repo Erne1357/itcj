@@ -87,12 +87,15 @@
         setupModals();
         setupCommentsUI();
         setupWebSocketListeners();
+        // El HTML cacheado por el historial trae comentarios/chips ya leídos como sin leer.
+        refreshTab('comments');
+        if (window.__hdRestored) ['assigned', 'inProgress', 'resolved'].forEach(refreshTab);
     }
 
     // ==================== COMENTARIOS SIN LEER ====================
     // Pestaña de la lista que contiene la tarjeta del ticket (null si no está visible).
     function _tabOfTicket(ticketId) {
-        var card = document.querySelector('.hd-results [data-ticket-id="' + String(ticketId).replace(/"/g, '') + '"]');
+        var card = document.querySelector('.hd-ticket-card[data-ticket-id="' + String(ticketId).replace(/"/g, '') + '"]');
         var box = card && card.closest('.hd-results');
         if (!box) return null;
         return Object.keys(TAB_TARGET).find(function (k) { return TAB_TARGET[k] === '#' + box.id; }) || null;

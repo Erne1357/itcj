@@ -1,14 +1,11 @@
 // @ts-check
-// Dashboard de técnico: la tarjeta completa (macro ticket_card) ahora es un
-// <a href> boosteado al detalle del ticket (antes href=None → <div> + botón
-// redundante "Ver Detalle" superpuesto sobre un cursor:pointer que mentía).
+// Dashboard de técnico: la tarjeta (macro ticket_card) es un <div> cuyo título
+// es un <a class="stretched-link"> boosteado al detalle del ticket que cubre toda
+// la tarjeta.
 //
-// El slot de acciones (Iniciar/Resolver/Tomar) vive DENTRO de ese <a>. Su
-// wrapper hace stopPropagation() + preventDefault(): stopPropagation() por sí
-// solo NO cancela la navegación del <a> ancestro (el navegador decide la
-// acción por defecto según el árbol DOM, no según hasta dónde llegó la
-// propagación del evento JS) — sin preventDefault() un click en "Iniciar"
-// abriría su modal Y ADEMÁS navegaría al detalle. Este spec protege eso.
+// El slot de acciones (Iniciar/Resolver/Tomar) NO está dentro del enlace: queda
+// por encima de su overlay (z-index), así que un click en "Iniciar" abre su modal
+// sin navegar al detalle. Este spec protege eso.
 const { test, expect } = require('@playwright/test');
 const { gotoHelpdeskAs } = require('./_helpers');
 
@@ -86,7 +83,7 @@ test.describe('technician dashboard — tarjeta completa clickeable al detalle',
       await expect(page.locator('#' + found.def.effect.paneId)).toHaveClass(/active/);
     }
 
-    expect(page.url()).toBe(startUrl); // NO navegó al detalle — protege el preventDefault()
+    expect(page.url()).toBe(startUrl); // NO navegó al detalle — las acciones quedan sobre el overlay del enlace
   });
 
   test('ya no existe ningún botón "Ver Detalle" dentro de las tarjetas del dashboard de técnico', async ({ page }) => {

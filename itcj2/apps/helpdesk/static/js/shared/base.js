@@ -384,7 +384,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // afterSettle: tras swap boosteado. historyRestore: tras back/forward del browser
     // (htmx restaura el HTML cacheado) → re-sincroniza shell + corre init/destroy de la nueva página.
     document.body.addEventListener('htmx:afterSettle', function () { bindSidebar(); activate(); restoreFilterPanel(); });
-    document.body.addEventListener('htmx:historyRestore', function () { bindSidebar(); activate(); restoreFilterPanel(); });
+    // window.__hdRestored: señal síncrona para el init() de la página (¿viene del caché del historial?).
+    document.body.addEventListener('htmx:historyRestore', function () {
+        window.__hdRestored = true;
+        try { bindSidebar(); activate(); restoreFilterPanel(); } finally { window.__hdRestored = false; }
+    });
     document.body.addEventListener('htmx:beforeRequest', navStart);
     document.body.addEventListener('htmx:afterRequest', navEnd);
 

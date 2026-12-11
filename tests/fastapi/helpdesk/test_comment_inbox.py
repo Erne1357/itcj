@@ -196,6 +196,62 @@ def test_mark_read_todo_respeta_alcance(client, db_session):
     assert dentro.is_read and not cerrado.is_read
 
 
+def test_fila_desaparecida_entre_sentencias_se_omite(db_session, monkeypatch):
+    """Si entre las 2 sentencias el ticket se lee/cierra, no hay KeyError: se omite la fila."""
+    m = _Mundo(db_session)
+    m.aviso(m.ticket("ASSIGNED"))
+    real = db_session.execute
+    llamadas = []
+
+    def execute(stmt, *a, **k):
+        llamadas.append(1)
+        return [] if len(llamadas) == 2 else real(stmt, *a, **k)
+
+    monkeypatch.setattr(db_session, "execute", execute)
+    assert CommentInboxService.inbox(db_session, m.tech.id) == {"rows": [], "total": 0}
+
+
+@pytest.mark.parametrize("url, metodo", [
+    ("/api/help-desk/v2/comments/inbox/read", "post"),
+    ("/api/help-desk/v2/tickets/{tid}/comments/read", "post"),
+])
+def test_marcar_leido_sincroniza_campana_solo_si_hubo_cambios(client, db_session, monkeypatch, url, metodo):
+    from unittest.mock import Mock
+    push = Mock()
+    monkeypatch.setattr("itcj2.core.api.notifications._push_counts_to_user", push)
+    m = _Mundo(db_session)
+    t = m.ticket("ASSIGNED")
+    m.aviso(t)
+    url = url.format(tid=t.id)
+
+    assert getattr(client, metodo)(url, headers=_cookie(m.tech.id)).json()["count"] == 1
+    push.assert_called_once_with(db_session, m.tech.id)
+    push.reset_mock()
+    assert getattr(client, metodo)(url, headers=_cookie(m.tech.id)).json()["count"] == 0
+    push.assert_not_called()
+
+
+@pytest.mark.parametrize("asignado", [True, False])
+def test_crear_comentario_emite_con_assignee_id(client, db_session, monkeypatch, asignado):
+    from unittest.mock import AsyncMock
+
+    from itcj2.sockets import helpdesk as hd_sockets
+
+    mock_broadcast = AsyncMock()
+    monkeypatch.setattr(hd_sockets, "broadcast_ticket_comment_added", mock_broadcast)
+    m = _Mundo(db_session)
+    t = m.ticket("ASSIGNED" if asignado else "PENDING", user="tech" if asignado else None)
+    now = int(time.time())
+    token = jwt.encode({"sub": str(m.req.id), "role": "admin", "cn": None, "name": "Test",
+                        "iat": now, "exp": now + 3600}, get_settings().SECRET_KEY, algorithm="HS256")
+    r = client.post(f"/api/help-desk/v2/comments/ticket/{t.id}",
+                    json={"content": "Comentario de prueba suficientemente largo", "is_internal": False},
+                    headers={"Cookie": f"itcj_token={token}"})
+    assert r.status_code == 201, r.text
+    mock_broadcast.assert_called_once()
+    assert mock_broadcast.call_args.kwargs["assignee_id"] == (m.tech.id if asignado else None)
+
+
 # ---------------------------------------------------------------- socket
 
 def _emit_comentario(monkeypatch, **kw):

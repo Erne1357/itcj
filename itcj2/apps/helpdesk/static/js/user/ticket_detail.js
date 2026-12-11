@@ -659,7 +659,8 @@
     // ==================== RENDER COMMENTS ====================
     // Los comentarios ya se pintaron: apaga los avisos de este ticket del usuario actual.
     function markCommentsSeen() {
-        HelpdeskUtils.api.markCommentsRead(ticketId).catch(() => {});
+        // Nunca debe lanzar: una pestaña con HelpdeskUtils anterior al deploy no trae markCommentsRead.
+        try { HelpdeskUtils.api.markCommentsRead?.(ticketId)?.catch(() => {}); } catch (e) { /* ignore */ }
     }
 
     function renderComments(comments) {

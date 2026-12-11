@@ -1,7 +1,7 @@
 // @ts-check
 // Chunk 1 — navegación morph en enlaces/botones INTER-pestaña.
 //   Templates: filtro Jinja hd_boost(url) → los <a href> de CONTENIDO
-//     (ticket_card, "Crear mi primer ticket", "Ver Detalle") llevan hx-boost.
+//     (título stretched-link de ticket_card, "Crear mi primer ticket", "Ver Detalle") llevan hx-boost.
 //   JS: window.HelpdeskPage.navigate(url) → los redirects/quick-view morfean
 //     igual que la navbar en vez de recargar.
 //
@@ -24,7 +24,7 @@ test.describe('inter-tab morph — hd_boost + HelpdeskPage.navigate', () => {
     await gotoHelpdesk(page, '/help-desk/admin/tickets-list');
     const id = await markLoad(page);
 
-    // La tarjeta (macro compartido de las 7 vistas) ahora es un enlace boosteado.
+    // La tarjeta (macro compartido de las 7 vistas) es un <div> con título-enlace boosteado.
     const card = page.locator('#hd-tickets-results .hd-ticket-card a.stretched-link[hx-boost="true"]').first();
     await expect(card).toHaveCount(1);
     expect(await card.getAttribute('href')).toMatch(/\/help-desk\/user\/tickets\/\d+/);
