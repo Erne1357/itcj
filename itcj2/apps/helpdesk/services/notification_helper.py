@@ -744,6 +744,7 @@ class HelpdeskNotificationHelper:
                     'preview': preview
                 },
                 actor_id=author.id,
+                assignee_id=ticket.assigned_to_user_id,
             ))
 
         except Exception as e:

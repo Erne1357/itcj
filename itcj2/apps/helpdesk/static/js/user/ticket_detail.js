@@ -251,6 +251,7 @@
 
             renderTicketDetail(currentTicket);
             renderComments(comments);
+            markCommentsSeen();
             renderStatusTimeline(currentTicket);
             renderAssignmentInfo(currentTicket);
             renderActionButtons(currentTicket);
@@ -258,6 +259,7 @@
             await loadPhotoAttachment(currentTicket.id);
 
             showState('main');
+            if (location.hash === '#comments') document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
         } catch (error) {
             console.error('Error loading ticket:', error);
@@ -655,6 +657,11 @@
     }
 
     // ==================== RENDER COMMENTS ====================
+    // Los comentarios ya se pintaron: apaga los avisos de este ticket del usuario actual.
+    function markCommentsSeen() {
+        HelpdeskUtils.api.markCommentsRead(ticketId).catch(() => {});
+    }
+
     function renderComments(comments) {
         const container = document.getElementById('commentsList');
         const countBadge = document.getElementById('commentsCount');
@@ -733,6 +740,7 @@
 
             const commentsResponse = await HelpdeskUtils.api.getComments(ticketId);
             renderComments(commentsResponse.comments || []);
+            markCommentsSeen();
 
         } catch (error) {
             console.error('Error adding comment:', error);
@@ -1823,6 +1831,7 @@
                 try {
                     const commentsResponse = await HelpdeskUtils.api.getComments(ticketId);
                     renderComments(commentsResponse.comments || []);
+                    markCommentsSeen();
                 } catch (e) {
                     console.error('Error recargando comentarios:', e);
                 }

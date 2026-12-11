@@ -24,7 +24,8 @@
         assigned: '#hd-tab-queue',
         inProgress: '#hd-tab-working',
         team: '#hd-tab-team',
-        resolved: '#hd-tab-history'
+        resolved: '#hd-tab-history',
+        comments: '#hd-tab-comments'
     };
 
     // ==================== INIT / DESTROY ====================
@@ -43,6 +44,7 @@
             socket.off('ticket_status_changed');
             socket.off('ticket_created');
             socket.off('ticket_self_assigned');
+            socket.off('ticket_comment_added');
         }
         // Salir de tech:{uid} y team:{area} — sin esto el room se queda unido tras
         // morfear a otra página (p.ej. admin/assign-tickets) y ese evento llega
@@ -83,7 +85,71 @@
 
         updateDashboardStats();
         setupModals();
+        setupCommentsUI();
         setupWebSocketListeners();
+    }
+
+    // ==================== COMENTARIOS SIN LEER ====================
+    // Pestaña de la lista que contiene la tarjeta del ticket (null si no está visible).
+    function _tabOfTicket(ticketId) {
+        var card = document.querySelector('.hd-results [data-ticket-id="' + String(ticketId).replace(/"/g, '') + '"]');
+        var box = card && card.closest('.hd-results');
+        if (!box) return null;
+        return Object.keys(TAB_TARGET).find(function (k) { return TAB_TARGET[k] === '#' + box.id; }) || null;
+    }
+
+    async function _markRead(btn) {
+        var id = btn.dataset.markRead;
+        var tab = _tabOfTicket(id);
+        btn.disabled = true;
+        try {
+            await HelpdeskUtils.api.markCommentsRead(id);
+            refreshTab('comments');
+            if (tab) refreshTab(tab);
+        } catch (error) {
+            console.error('Error marking comments read:', error);
+            HelpdeskUtils.showToast('No se pudo marcar como leído: ' + (error.message || 'Error desconocido'), 'error');
+            btn.disabled = false;
+        }
+    }
+
+    async function _markAllRead(btn) {
+        btn.disabled = true;
+        try {
+            await HelpdeskUtils.api.markAllCommentsRead();
+            ['comments', 'assigned', 'inProgress', 'resolved'].forEach(refreshTab);
+        } catch (error) {
+            console.error('Error marking all comments read:', error);
+            HelpdeskUtils.showToast('No se pudo marcar todo como leído: ' + (error.message || 'Error desconocido'), 'error');
+        }
+        btn.disabled = false;
+    }
+
+    function setupCommentsUI() {
+        var kpi = document.getElementById('commentsKpi');
+        if (kpi && !kpi.dataset.bound) {
+            kpi.dataset.bound = '1';
+            kpi.addEventListener('click', function () {
+                var tabBtn = document.getElementById('comments-tab');
+                if (!tabBtn) return;
+                bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+                var bar = tabBtn.closest('.nav') || tabBtn;
+                bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+        var all = document.getElementById('btnMarkAllCommentsRead');
+        if (all && !all.dataset.bound) {
+            all.dataset.bound = '1';
+            all.addEventListener('click', function () { _markAllRead(all); });
+        }
+        var pane = document.getElementById('hd-tab-comments');
+        if (pane && !pane.dataset.bound) {
+            pane.dataset.bound = '1';
+            pane.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-mark-read]');
+                if (btn && pane.contains(btn)) _markRead(btn);
+            });
+        }
     }
 
     // ==================== LISTAS (server-side; refresh por HTMX) ====================
@@ -101,11 +167,10 @@
     }
 
     function refreshAll() {
-        ['assigned', 'inProgress', 'team', 'resolved'].forEach(refreshTab);
+        ['assigned', 'inProgress', 'team', 'resolved', 'comments'].forEach(refreshTab);
     }
 
     async function refreshDashboard() {
-        HelpdeskUtils.showToast('Actualizando dashboard...', 'info');
         refreshAll();
         await updateDashboardStats();
         HelpdeskUtils.showToast('Dashboard actualizado', 'success');
@@ -128,13 +193,12 @@
 
     // ==================== DASHBOARD STATS ====================
     async function updateDashboardStats() {
-        var myTicketsCount = document.getElementById('myTicketsCount');
-        if (!myTicketsCount) return;
+        var a = document.getElementById('assignedCount');
+        if (!a) return;
         try {
             var response = await HelpdeskUtils.api.getTechnicianStats();
             var stats = response.data;
-            myTicketsCount.textContent = (stats.assigned_count + stats.in_progress_count);
-            var a = document.getElementById('assignedCount'); if (a) a.textContent = stats.assigned_count;
+            a.textContent = stats.assigned_count;
             var ip = document.getElementById('inProgressCount'); if (ip) ip.textContent = stats.in_progress_count;
             var rt = document.getElementById('resolvedTodayCount'); if (rt) rt.textContent = stats.resolved_today_count || 0;
         } catch (error) {
@@ -421,13 +485,8 @@
         var socket = window.__helpdeskSocket;
         if (!socket) return;
 
-        try {
-            var userResponse = await fetch('/api/core/v2/user/me');
-            var user = await userResponse.json();
-            var userRoles = (user.data && user.data.roles && user.data.roles.helpdesk) || [];
-            if (userRoles.includes('tech_desarrollo')) techArea = 'desarrollo';
-            else if (userRoles.includes('tech_soporte')) techArea = 'soporte';
-        } catch (e) { console.warn('[Dashboard] No se pudo obtener área del técnico:', e); }
+        var mainEl = document.querySelector('main[data-hd-page]');
+        techArea = (mainEl && mainEl.dataset.techArea) || null;
 
         window.__hdJoinTech?.();
         if (techArea) window.__hdJoinTeam?.(techArea);
@@ -441,6 +500,15 @@
         socket.off('ticket_status_changed');
         socket.off('ticket_created');
         socket.off('ticket_self_assigned');
+        socket.off('ticket_comment_added');
+
+        var dComment = debounce(function (data) {
+            refreshTab('comments');
+            var tab = data && data.ticket_id ? _tabOfTicket(data.ticket_id) : null;
+            if (tab) refreshTab(tab);
+            showRealtimeToast('Nuevo comentario en ' + ((data && data.ticket_number) || 'un ticket'));
+        }, 250);
+        socket.on('ticket_comment_added', function (data) { if (window.__hdIsOwnEvent?.(data)) return; dComment(data); });
 
         socket.on('ticket_assigned', function (data) { if (window.__hdIsOwnEvent?.(data)) return; dRefreshAssigned(); });
         socket.on('ticket_reassigned', function (data) { if (window.__hdIsOwnEvent?.(data)) return; dRefreshAll(); showRealtimeToast('Ticket reasignado'); });

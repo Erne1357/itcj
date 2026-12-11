@@ -194,3 +194,27 @@ def test_mark_read_todo_respeta_alcance(client, db_session):
     db_session.refresh(dentro)
     db_session.refresh(cerrado)
     assert dentro.is_read and not cerrado.is_read
+
+
+# ---------------------------------------------------------------- socket
+
+def _emit_comentario(monkeypatch, **kw):
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from itcj2.sockets import helpdesk as hd_sockets
+
+    emit = AsyncMock()
+    monkeypatch.setattr(hd_sockets.sio, "emit", emit)
+    asyncio.run(hd_sockets.broadcast_ticket_comment_added(55, {"ticket_id": 55}, **kw))
+    return [c.kwargs["to"] for c in emit.call_args_list]
+
+
+def test_comentario_emite_al_room_del_tecnico_asignado(monkeypatch):
+    rooms = _emit_comentario(monkeypatch, actor_id=3, assignee_id=7)
+    assert sorted(rooms) == ["tech:7", "ticket:55"]
+
+
+def test_no_emite_al_tecnico_si_es_el_autor(monkeypatch):
+    rooms = _emit_comentario(monkeypatch, actor_id=7, assignee_id=7)
+    assert rooms == ["ticket:55"]
