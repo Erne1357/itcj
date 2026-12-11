@@ -78,3 +78,12 @@
     #historyFilter,
     #historySearch { font-size: 0.9rem; }
 }
+
+/* ==================== UTILIDADES DE LA PÁGINA (antes style= inline) ==================== */
+.hd-tabs-nowrap { min-width: max-content; }
+.hd-wh-suggestions { max-height: 200px; overflow-y: auto; display: none; } /* el JS lo muestra con style.display */
+.hd-wh-materials { min-height: 70px; }
+.hd-time-unit { max-width: 120px; }
+.hd-collab-list { max-height: 250px; overflow-y: auto; }
+.hd-resolve-ref { top: 80px; }
+.hd-resolve-ref-desc { white-space: pre-wrap; max-height: 250px; overflow-y: auto; }

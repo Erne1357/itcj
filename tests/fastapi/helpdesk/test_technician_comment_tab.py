@@ -157,7 +157,7 @@ def test_chip_en_tarjeta(client, db_session):
     m.aviso(con)
     m.aviso(con)
     h = client.get(f"{PAGE_URL}?tab=assigned", headers=m.htmx).text
-    cards = re.findall(r'<a class="hd-ticket-card".*?</a>', h, re.S)
+    cards = re.split(r'(?=<div class="hd-ticket-card[ "])', h)[1:]
     por_folio = {c: x for x in cards for c in (con.ticket_number, sin.ticket_number) if c in x}
     assert re.search(r'hd-unread-chip[^>]*>.*?</i>2 nuevos<', por_folio[con.ticket_number], re.S)
     assert "hd-unread-chip" not in por_folio[sin.ticket_number]

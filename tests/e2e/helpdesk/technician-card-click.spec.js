@@ -33,7 +33,7 @@ async function activateTab(page, tabBtnId, containerId) {
 }
 
 test.describe('technician dashboard — tarjeta completa clickeable al detalle', () => {
-  test('a.hd-ticket-card boosteado con href al detalle; click en el cuerpo navega sin recarga completa', async ({ page }) => {
+  test('.hd-ticket-card con enlace extendido boosteado al detalle; click en el cuerpo navega sin recarga completa', async ({ page }) => {
     await gotoHelpdeskAs(page, TECH_USER_ID, PAGE);
 
     let card = null;
@@ -45,9 +45,10 @@ test.describe('technician dashboard — tarjeta completa clickeable al detalle',
     test.skip(!card, 'No hay tickets en ninguna pestaña del dashboard de técnico');
 
     const tagName = await card.evaluate((el) => el.tagName.toLowerCase());
-    expect(tagName).toBe('a');
-    expect(await card.getAttribute('hx-boost')).toBe('true');
-    const href = await card.getAttribute('href');
+    expect(tagName).toBe('div'); // la raíz ya no es un <a>: los botones no van dentro de un enlace
+    const link = card.locator('a.stretched-link');
+    expect(await link.getAttribute('hx-boost')).toBe('true');
+    const href = await link.getAttribute('href');
     expect(href).toMatch(/^\/help-desk\/user\/tickets\/\d+\?from=technician$/);
 
     // Click en el título (fuera de la zona de acciones) para no disparar un modal.

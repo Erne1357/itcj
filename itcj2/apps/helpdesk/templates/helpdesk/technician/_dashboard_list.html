@@ -38,17 +38,6 @@
           <button type="button" class="btn btn-primary btn-sm" onclick="openSelfAssignModal(this)" {{ _data_attrs(t) }}><i class="fas fa-hand-paper me-1"></i>Tomar</button>
         {% endif %}
         {% if can_split %}
-          {#
-            SIN event.stopPropagation() propio (a diferencia del mismo botón en
-            _assign_results.html): esta tarjeta SÍ es un <a href hx-boost> (la de
-            asignación es un <div>, no navega). El contenedor de acciones de
-            ticket_card.html ya envuelve todo este slot en un <div
-            onclick="stopPropagation(); preventDefault()">; si el botón detiene
-            la propagación ANTES de llegar ahí, ese preventDefault() nunca corre
-            y el navegador sigue el href de todos modos (navegación dura, sin
-            morph) — confirmado en QA de navegador. Mismo patrón que
-            Iniciar/Resolver/Tomar arriba: sin stopPropagation propio.
-          #}
           <button type="button" class="btn btn-outline-secondary btn-sm"
                   onclick="openSplitTicketModal({{ t.id }})"
                   title="Partir en varios tickets" aria-label="Partir en varios tickets">

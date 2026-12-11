@@ -10,7 +10,8 @@
                     split_from ({id, ticket_number} o ausente/None — requiere
                     include_relations=True; callers sin relaciones simplemente no
                     la traen, undefined es falso en Jinja).
-    href            si se da, la tarjeta es un <a> al detalle.
+    href            si se da, el título es un <a class="stretched-link"> y toda la tarjeta
+                    es clicable. La raíz siempre es <div>: nada interactivo dentro de un <a>.
     show_people     muestra creado_por / solicitante (default true).
     show_assigned   muestra el asignado (default true).
     show_description muestra la descripción truncada (default true).
@@ -19,7 +20,7 @@
     show_rating     muestra la evaluación de 3 ejes si el ticket ya fue calificado (default false).
     unread_comments número de comentarios sin leer (chip); 0 = sin chip.
     actions         bloque HTML (caller) con botones de acción (slot). Si se da,
-                    se renderiza en una zona que detiene la propagación del click.
+                    se renderiza en una zona por encima del enlace extendido.
 
   Markup escapado por Jinja (autoescape) → corrige el XSS latente del render JS,
   que metía title/description sin escapar a innerHTML.
@@ -27,7 +28,7 @@
 {% from "helpdesk/_components/badges.html" import status_badge, priority_badge, area_badge, category_badge, star_rating %}
 
 {% macro ticket_card(ticket, href=None, show_people=true, show_assigned=true, show_description=true, show_location=false, show_resolution=false, show_rating=false, show_department=false, own_department_id=None, actions=None, unread_comments=0) %}
-<{{ 'a' if href else 'div' }} class="hd-ticket-card" data-ticket-id="{{ ticket.id }}" data-status="{{ ticket.status }}"{% if href %} href="{{ href }}" {{ hd_boost(href) }}{% endif %}>
+<div class="hd-ticket-card{{ ' hd-ticket-card--link' if href }}" data-ticket-id="{{ ticket.id }}" data-status="{{ ticket.status }}">
   <div class="row g-3">
     <div class="col-md-{{ 6 if show_people else 9 }}">
       <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
@@ -50,7 +51,7 @@
           </span>
         {% endif %}
       </div>
-      <div class="hd-ticket-card__title">{{ ticket.title }}</div>
+      <div class="hd-ticket-card__title">{% if href %}<a class="stretched-link hd-ticket-card__link" href="{{ href }}" {{ hd_boost(href) }}>{{ ticket.title }}</a>{% else %}{{ ticket.title }}{% endif %}</div>
       {% if show_description and ticket.description %}
         <div class="hd-ticket-card__desc">{{ ticket.description | truncate(110, true, '…') }}</div>
       {% endif %}
@@ -105,17 +106,9 @@
         </div>
       {% endif %}
       {% if actions %}
-        {#
-          stopPropagation() por sí solo NO cancela la acción por defecto del <a>
-          ancestro (navegar): el navegador decide la acción por defecto según el
-          árbol DOM, no según a dónde llegó la propagación del evento. Sin
-          preventDefault(), pulsar un botón de acción (Iniciar/Resolver/Tomar…)
-          abriría su modal Y ADEMÁS navegaría al detalle. onDocumentClick
-          (static/js/shared/base.js) ya respeta e.defaultPrevented.
-        #}
-        <div class="mt-2 d-flex flex-column gap-2" onclick="event.stopPropagation(); event.preventDefault();">{{ actions }}</div>
+        <div class="hd-ticket-card__actions mt-2 d-flex flex-column gap-2">{{ actions }}</div>
       {% endif %}
     </div>
   </div>
-</{{ 'a' if href else 'div' }}>
+</div>
 {% endmacro %}

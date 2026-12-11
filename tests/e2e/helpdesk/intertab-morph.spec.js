@@ -25,7 +25,7 @@ test.describe('inter-tab morph — hd_boost + HelpdeskPage.navigate', () => {
     const id = await markLoad(page);
 
     // La tarjeta (macro compartido de las 7 vistas) ahora es un enlace boosteado.
-    const card = page.locator('#hd-tickets-results a.hd-ticket-card[hx-boost="true"]').first();
+    const card = page.locator('#hd-tickets-results .hd-ticket-card a.stretched-link[hx-boost="true"]').first();
     await expect(card).toHaveCount(1);
     expect(await card.getAttribute('href')).toMatch(/\/help-desk\/user\/tickets\/\d+/);
 
