@@ -251,6 +251,7 @@
 
             renderTicketDetail(currentTicket);
             renderComments(comments);
+            markCommentsSeen();
             renderStatusTimeline(currentTicket);
             renderAssignmentInfo(currentTicket);
             renderActionButtons(currentTicket);
@@ -258,6 +259,7 @@
             await loadPhotoAttachment(currentTicket.id);
 
             showState('main');
+            if (location.hash === '#comments') document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
         } catch (error) {
             console.error('Error loading ticket:', error);
@@ -280,7 +282,7 @@
     // ==================== RENDER TICKET DETAIL ====================
     function renderTicketDetail(ticket) {
         document.getElementById('ticketNumber').innerHTML = `
-            <i class="fas fa-ticket-alt me-2 text-primary"></i>${ticket.ticket_number}
+            <i class="fas fa-ticket-alt me-2 text-primary"></i>${escapeHtml(ticket.ticket_number)}
         `;
 
         document.getElementById('ticketTitle').textContent = ticket.title;
@@ -289,7 +291,7 @@
             ${HelpdeskUtils.getStatusBadge(ticket.status)}
             ${HelpdeskUtils.getAreaBadge(ticket.area)}
             ${HelpdeskUtils.getPriorityBadge(ticket.priority)}
-            ${ticket.category ? `<span class="badge bg-secondary">${ticket.category.name}</span>` : ''}
+            ${ticket.category ? `<span class="badge bg-secondary">${escapeHtml(ticket.category.name)}</span>` : ''}
         `;
 
         renderRequesterInfo(ticket);
@@ -324,9 +326,9 @@
             document.getElementById('materialsUsedContainer').classList.remove('d-none');
             document.getElementById('materialsUsedList').innerHTML = ticket.materials_used.map(m => `
                 <tr>
-                    <td><code class="small">${m.product_code || '—'}</code></td>
-                    <td class="small">${m.product_name || '—'}</td>
-                    <td class="small text-end">${m.quantity_used} ${m.unit_of_measure || ''}</td>
+                    <td><code class="small">${escapeHtml(m.product_code || '—')}</code></td>
+                    <td class="small">${escapeHtml(m.product_name || '—')}</td>
+                    <td class="small text-end">${escapeHtml(m.quantity_used)} ${escapeHtml(m.unit_of_measure || '')}</td>
                 </tr>`).join('');
         }
 
@@ -435,7 +437,7 @@
 
         const avatarEl = document.getElementById('requesterAvatar');
         if (requester && requester.name) {
-            avatarEl.innerHTML = getInitials(requester.name);
+            avatarEl.textContent = getInitials(requester.name);
         } else {
             avatarEl.innerHTML = '<i class="fas fa-user"></i>';
         }
@@ -496,7 +498,7 @@
             html += `
                 <li><hr class="dropdown-divider"></li>
                 <li>
-                    <a class="dropdown-item" href="#" onclick="openSplitTicketModal(${ticket.id}); return false;">
+                    <a class="dropdown-item" href="#" onclick="openSplitTicketModal(${Number(ticket.id)}); return false;">
                         <i class="fas fa-code-branch me-2"></i>Partir ticket
                     </a>
                 </li>
@@ -590,7 +592,7 @@
                     displayValue = value ? '<span class="badge bg-success">Sí</span>' : '<span class="badge bg-secondary">No</span>';
                 } else if (field.type === 'select' || field.type === 'radio') {
                     const option = field.options?.find(opt => opt.value === value);
-                    displayValue = option ? option.label : value;
+                    displayValue = escapeHtml(option ? option.label : value);
                 } else if (field.type === 'file') {
                     if (typeof value === 'string' && (value.startsWith('/instance/') || value.includes('/'))) {
                         const filename = value.split('/').pop();
@@ -598,16 +600,16 @@
                         const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
                         const isImage = imageExtensions.includes(fileExt);
 
-                        const downloadUrl = `/api/help-desk/v2/attachments/custom-field/${ticket.id}/${field.key}`;
+                        const downloadUrl = `/api/help-desk/v2/attachments/custom-field/${Number(ticket.id)}/${encodeURIComponent(field.key)}`;
 
                         if (isImage) {
                             displayValue = `
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="fas fa-image text-primary"></i>
-                                    <span class="me-2">${filename}</span>
+                                    <span class="me-2">${escapeHtml(filename)}</span>
                                     <button type="button"
                                             class="btn btn-sm btn-outline-primary"
-                                            onclick="downloadCustomFieldFile('${downloadUrl}', '${filename}')"
+                                            onclick="downloadCustomFieldFile(${escapeHtml(JSON.stringify(downloadUrl))}, ${escapeHtml(JSON.stringify(filename))})"
                                             title="Descargar foto">
                                         <i class="fas fa-download me-1"></i>Descargar
                                     </button>
@@ -617,16 +619,16 @@
                             displayValue = `
                                 <button type="button"
                                         class="btn btn-sm btn-link text-decoration-none p-0"
-                                        onclick="downloadCustomFieldFile('${downloadUrl}', '${filename}')">
-                                    <i class="fas fa-file me-1"></i>${filename}
+                                        onclick="downloadCustomFieldFile(${escapeHtml(JSON.stringify(downloadUrl))}, ${escapeHtml(JSON.stringify(filename))})">
+                                    <i class="fas fa-file me-1"></i>${escapeHtml(filename)}
                                 </button>
                             `;
                         }
                     } else {
-                        displayValue = `<i class="fas fa-file me-1"></i>${value}`;
+                        displayValue = `<i class="fas fa-file me-1"></i>${escapeHtml(value)}`;
                     }
                 } else {
-                    displayValue = value;
+                    displayValue = escapeHtml(value);
                 }
 
                 const colClass = field.type === 'file' ? 'col-md-12' : 'col-md-6';
@@ -634,7 +636,7 @@
                 html += `
                     <div class="${colClass} mb-3">
                         <small class="text-muted d-block mb-1">
-                            <i class="fas fa-chevron-right me-1"></i>${field.label}
+                            <i class="fas fa-chevron-right me-1"></i>${escapeHtml(field.label)}
                         </small>
                         <strong>${displayValue}</strong>
                     </div>
@@ -655,6 +657,12 @@
     }
 
     // ==================== RENDER COMMENTS ====================
+    // Los comentarios ya se pintaron: apaga los avisos de este ticket del usuario actual.
+    function markCommentsSeen() {
+        // Nunca debe lanzar: una pestaña con HelpdeskUtils anterior al deploy no trae markCommentsRead.
+        try { HelpdeskUtils.api.markCommentsRead?.(ticketId)?.catch(() => {}); } catch (e) { /* ignore */ }
+    }
+
     function renderComments(comments) {
         const container = document.getElementById('commentsList');
         const countBadge = document.getElementById('commentsCount');
@@ -676,14 +684,14 @@
             if (comment.attachments && comment.attachments.length > 0) {
                 const items = comment.attachments.map(att => {
                     const isImage = att.mime_type && att.mime_type.startsWith('image/');
-                    const downloadUrl = `/api/help-desk/v2/attachments/${att.id}/download`;
+                    const downloadUrl = `/api/help-desk/v2/attachments/${Number(att.id)}/download`;
                     if (isImage) {
-                        return `<img src="${downloadUrl}" alt="${att.original_filename}" class="comment-attachment-thumb rounded"
+                        return `<img src="${downloadUrl}" alt="${escapeHtml(att.original_filename)}" class="comment-attachment-thumb rounded"
                             style="max-width:80px;max-height:80px;cursor:pointer;object-fit:cover;"
-                            onclick="viewAttachmentImage('${downloadUrl}', '${att.original_filename}')">`;
+                            onclick="viewAttachmentImage(${escapeHtml(JSON.stringify(downloadUrl))}, ${escapeHtml(JSON.stringify(att.original_filename))})">`;
                     }
-                    return `<a href="${downloadUrl}" class="btn btn-sm btn-outline-secondary" download="${att.original_filename}">
-                        <i class="fas fa-file me-1"></i>${att.original_filename}
+                    return `<a href="${downloadUrl}" class="btn btn-sm btn-outline-secondary" download="${escapeHtml(att.original_filename)}">
+                        <i class="fas fa-file me-1"></i>${escapeHtml(att.original_filename)}
                     </a>`;
                 }).join('');
                 attachmentsHtml = `<div class="mt-2 d-flex flex-wrap gap-2">${items}</div>`;
@@ -692,13 +700,13 @@
                 <div class="comment-bubble ${comment.author.id === currentTicket.requester.id ? 'own' : ''}">
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="comment-author">
-                            <i class="fas fa-user-circle me-1"></i>${comment.author.name}
+                            <i class="fas fa-user-circle me-1"></i>${escapeHtml(comment.author.name)}
                         </div>
                         <div class="comment-time">
                             ${HelpdeskUtils.formatTimeAgo(comment.created_at)}
                         </div>
                     </div>
-                    <div class="comment-text">${comment.content}</div>
+                    <div class="comment-text">${escapeHtml(comment.content)}</div>
                     ${attachmentsHtml}
                 </div>
             `;
@@ -733,6 +741,7 @@
 
             const commentsResponse = await HelpdeskUtils.api.getComments(ticketId);
             renderComments(commentsResponse.comments || []);
+            markCommentsSeen();
 
         } catch (error) {
             console.error('Error adding comment:', error);
@@ -792,9 +801,9 @@
             const initials = ticket.assigned_to.name.split(' ').map(n => n[0]).join('').substring(0, 2);
             container.innerHTML = `
                 <div class="d-flex align-items-center gap-3">
-                    <div class="assignment-avatar">${initials}</div>
+                    <div class="assignment-avatar">${escapeHtml(initials)}</div>
                     <div>
-                        <div class="fw-bold">${ticket.assigned_to.name}</div>
+                        <div class="fw-bold">${escapeHtml(ticket.assigned_to.name)}</div>
                         <small class="text-muted">Técnico Asignado</small>
                     </div>
                 </div>
@@ -803,7 +812,7 @@
             container.innerHTML = `
                 <div class="text-center">
                     <i class="fas fa-users fa-2x text-primary mb-2"></i>
-                    <p class="mb-0 fw-bold">Equipo ${ticket.assigned_to_team}</p>
+                    <p class="mb-0 fw-bold">Equipo ${escapeHtml(ticket.assigned_to_team)}</p>
                     <small class="text-muted">Pendiente de asignación individual</small>
                 </div>
             `;
@@ -873,8 +882,8 @@
         document.getElementById('startWorkTicketInfo').innerHTML = `
             <div class="d-flex align-items-center">
                 <div class="flex-grow-1">
-                    <h6 class="mb-1">${currentTicket.ticket_number}</h6>
-                    <p class="mb-1 text-truncate">${currentTicket.title}</p>
+                    <h6 class="mb-1">${escapeHtml(currentTicket.ticket_number)}</h6>
+                    <p class="mb-1 text-truncate">${escapeHtml(currentTicket.title)}</p>
                     ${HelpdeskUtils.getPriorityBadge(currentTicket.priority)}
                 </div>
             </div>
@@ -902,7 +911,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.message || 'Error al iniciar trabajo');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al iniciar trabajo'));
             }
 
             HelpdeskUtils.showToast('¡Trabajo iniciado!', 'success');
@@ -925,12 +934,12 @@
         if (!currentTicket) return;
 
         document.getElementById('resolveTicketInfo').innerHTML = `
-            <h6 class="mb-2">${currentTicket.ticket_number}: ${currentTicket.title}</h6>
+            <h6 class="mb-2">${escapeHtml(currentTicket.ticket_number)}: ${escapeHtml(currentTicket.title)}</h6>
             <div class="d-flex gap-2 mb-2">
                 ${HelpdeskUtils.getStatusBadge(currentTicket.status)}
                 ${HelpdeskUtils.getPriorityBadge(currentTicket.priority)}
             </div>
-            <p class="mb-0 small text-muted">${currentTicket.description.substring(0, 200)}...</p>
+            <p class="mb-0 small text-muted">${escapeHtml(currentTicket.description.substring(0, 200))}...</p>
         `;
 
         const refTitle = document.getElementById('resolveRefTitle');
@@ -1042,16 +1051,16 @@
                     <div class="form-check mb-2">
                         <input class="form-check-input collaborator-check"
                                type="checkbox"
-                               value="${tech.id}"
-                               id="collab_${tech.id}"
+                               value="${Number(tech.id)}"
+                               id="collab_${Number(tech.id)}"
                                ${isAssigned ? 'checked disabled' : ''}>
                         <label class="form-check-label d-flex justify-content-between align-items-center w-100"
-                               for="collab_${tech.id}">
+                               for="collab_${Number(tech.id)}">
                             <span>
-                                ${tech.name}
+                                ${escapeHtml(tech.name)}
                                 ${isAssigned ? '<span class="badge bg-primary ms-2">Asignado</span>' : ''}
                             </span>
-                            <small class="text-muted">${tech.active_tickets} activos</small>
+                            <small class="text-muted">${escapeHtml(tech.active_tickets)} activos</small>
                         </label>
                     </div>
                 `;
@@ -1408,7 +1417,7 @@
             ownerHtml = `
                 <div class="mb-2">
                     <small class="text-muted d-block">Asignado a:</small>
-                    <strong><i class="fas fa-user me-1"></i>${equipment.assigned_to_user.full_name}</strong>
+                    <strong><i class="fas fa-user me-1"></i>${escapeHtml(equipment.assigned_to_user.full_name)}</strong>
                 </div>
             `;
         } else {
@@ -1422,25 +1431,25 @@
         }
 
         container.innerHTML = `
-            <div class="d-flex align-items-start gap-3 cursor-pointer hover-bg-light p-2 rounded" onclick="openEquipmentDetail(${equipment.id})" title="Click para ver detalles del equipo">
+            <div class="d-flex align-items-start gap-3 cursor-pointer hover-bg-light p-2 rounded" onclick="openEquipmentDetail(${Number(equipment.id)})" title="Click para ver detalles del equipo">
                 <div class="equipment-icon-detail">
-                    <i class="${icon}"></i>
+                    <i class="${escapeHtml(icon)}"></i>
                 </div>
                 <div class="flex-grow-1">
-                    <div class="fw-bold text-primary mb-1">${equipment.inventory_number}</div>
+                    <div class="fw-bold text-primary mb-1">${escapeHtml(equipment.inventory_number)}</div>
                     <div class="mb-2">
-                        <strong>${equipment.brand || 'N/A'} ${equipment.model || ''}</strong>
+                        <strong>${escapeHtml(equipment.brand || 'N/A')} ${escapeHtml(equipment.model || '')}</strong>
                     </div>
                     <div class="mb-2">
                         <span class="badge bg-info">
-                            <i class="fas fa-tag me-1"></i>${equipment.category?.name || 'Sin categoría'}
+                            <i class="fas fa-tag me-1"></i>${escapeHtml(equipment.category?.name || 'Sin categoría')}
                         </span>
                     </div>
                     ${ownerHtml}
                     ${equipment.location_detail ? `
                         <div>
                             <small class="text-muted">
-                                <i class="fas fa-map-marker-alt me-1"></i>${equipment.location_detail}
+                                <i class="fas fa-map-marker-alt me-1"></i>${escapeHtml(equipment.location_detail)}
                             </small>
                         </div>
                     ` : ''}
@@ -1467,22 +1476,22 @@
                     <div class="flex-grow-1">
                         ${groupInfo ? `
                             <div class="fw-bold text-info mb-1">
-                                <i class="fas fa-door-open me-1"></i>${groupInfo.name}
+                                <i class="fas fa-door-open me-1"></i>${escapeHtml(groupInfo.name)}
                             </div>
-                            <small class="text-muted d-block mb-2">${groupInfo.description || 'Grupo de equipos'}</small>
+                            <small class="text-muted d-block mb-2">${escapeHtml(groupInfo.description || 'Grupo de equipos')}</small>
                         ` : `
                             <div class="fw-bold text-primary mb-1">Equipos Múltiples</div>
                         `}
                         <div class="mb-2">
                             <span class="badge bg-success">
-                                <i class="fas fa-laptop me-1"></i>${equipmentList.length} equipos
+                                <i class="fas fa-laptop me-1"></i>${Number(equipmentList.length)} equipos
                             </span>
                         </div>
                         ${groupInfo && (groupInfo.building || groupInfo.floor) ? `
                             <div>
                                 <small class="text-muted">
                                     <i class="fas fa-map-marker-alt me-1"></i>
-                                    ${[groupInfo.building, groupInfo.floor ? `Piso ${groupInfo.floor}` : ''].filter(Boolean).join(' - ')}
+                                    ${escapeHtml([groupInfo.building, groupInfo.floor ? `Piso ${groupInfo.floor}` : ''].filter(Boolean).join(' - '))}
                                 </small>
                             </div>
                         ` : ''}
@@ -1530,13 +1539,13 @@
                 <div class="d-flex align-items-center">
                     <i class="fas fa-door-open fa-2x me-3 text-info"></i>
                     <div>
-                        <h6 class="mb-0 fw-bold">${firstEquipment.group.name}</h6>
-                        <small class="text-muted">${firstEquipment.group.description || ''}</small>
+                        <h6 class="mb-0 fw-bold">${escapeHtml(firstEquipment.group.name)}</h6>
+                        <small class="text-muted">${escapeHtml(firstEquipment.group.description || '')}</small>
                         ${firstEquipment.group.building || firstEquipment.group.floor ? `
                             <div class="mt-1">
                                 <span class="badge bg-light text-dark">
                                     <i class="fas fa-map-marker-alt me-1"></i>
-                                    ${[firstEquipment.group.building, firstEquipment.group.floor ? `Piso ${firstEquipment.group.floor}` : ''].filter(Boolean).join(' - ')}
+                                    ${escapeHtml([firstEquipment.group.building, firstEquipment.group.floor ? `Piso ${firstEquipment.group.floor}` : ''].filter(Boolean).join(' - '))}
                                 </span>
                             </div>
                         ` : ''}
@@ -1551,23 +1560,23 @@
             const icon = equipment.category?.icon || 'fas fa-laptop';
 
             return `
-                <div class="equipment-modal-item cursor-pointer" onclick="openEquipmentDetail(${equipment.id})" title="Click para ver detalles">
+                <div class="equipment-modal-item cursor-pointer" onclick="openEquipmentDetail(${Number(equipment.id)})" title="Click para ver detalles">
                     <div class="d-flex align-items-start gap-3">
                         <div class="equipment-modal-icon">
-                            <i class="${icon}"></i>
+                            <i class="${escapeHtml(icon)}"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <div class="fw-bold text-primary mb-1">${equipment.inventory_number}</div>
+                            <div class="fw-bold text-primary mb-1">${escapeHtml(equipment.inventory_number)}</div>
                             <div class="mb-2">
-                                <strong>${equipment.brand || 'N/A'} ${equipment.model || ''}</strong>
+                                <strong>${escapeHtml(equipment.brand || 'N/A')} ${escapeHtml(equipment.model || '')}</strong>
                             </div>
                             <div class="d-flex flex-wrap gap-2 mb-2">
                                 <span class="badge bg-info">
-                                    <i class="fas fa-tag me-1"></i>${equipment.category?.name || 'Sin categoría'}
+                                    <i class="fas fa-tag me-1"></i>${escapeHtml(equipment.category?.name || 'Sin categoría')}
                                 </span>
                                 ${equipment.supplier_serial ? `
                                     <span class="badge bg-light text-dark">
-                                        <i class="fas fa-barcode me-1"></i>${equipment.supplier_serial}
+                                        <i class="fas fa-barcode me-1"></i>${escapeHtml(equipment.supplier_serial)}
                                     </span>
                                 ` : ''}
                                 ${getEquipmentStatusBadge(equipment.status)}
@@ -1575,7 +1584,7 @@
                             ${equipment.assigned_to_user ? `
                                 <div class="mb-1">
                                     <small class="text-muted">
-                                        <i class="fas fa-user me-1"></i>${equipment.assigned_to_user.full_name}
+                                        <i class="fas fa-user me-1"></i>${escapeHtml(equipment.assigned_to_user.full_name)}
                                     </small>
                                 </div>
                             ` : `
@@ -1588,7 +1597,7 @@
                             ${equipment.location_detail ? `
                                 <div>
                                     <small class="text-muted">
-                                        <i class="fas fa-map-marker-alt me-1"></i>${equipment.location_detail}
+                                        <i class="fas fa-map-marker-alt me-1"></i>${escapeHtml(equipment.location_detail)}
                                     </small>
                                 </div>
                             ` : ''}
@@ -1609,7 +1618,7 @@
             'PENDING_ASSIGNMENT': { class: 'info', text: 'Pendiente' }
         };
         const config = statusMap[status] || { class: 'secondary', text: status };
-        return `<span class="badge bg-${config.class}">${config.text}</span>`;
+        return `<span class="badge bg-${config.class}">${escapeHtml(config.text)}</span>`;
     }
 
     // ==================== LOAD AND RENDER PHOTO ====================
@@ -1649,24 +1658,24 @@
             container.classList.remove('d-none');
             list.innerHTML = attachments.map(att => {
                 const isImage = att.mime_type && att.mime_type.startsWith('image/');
-                const downloadUrl = `/api/help-desk/v2/attachments/${att.id}/download`;
+                const downloadUrl = `/api/help-desk/v2/attachments/${Number(att.id)}/download`;
 
                 if (isImage) {
                     return `
                         <div class="border rounded p-2 text-center" style="width:100px;">
-                            <img src="${downloadUrl}" alt="${att.original_filename}" class="rounded"
+                            <img src="${downloadUrl}" alt="${escapeHtml(att.original_filename)}" class="rounded"
                                 style="max-width:80px;max-height:80px;cursor:pointer;object-fit:cover;"
-                                onclick="viewAttachmentImage('${downloadUrl}', '${att.original_filename}')">
-                            <small class="d-block text-truncate mt-1" title="${att.original_filename}">${att.original_filename}</small>
+                                onclick="viewAttachmentImage(${escapeHtml(JSON.stringify(downloadUrl))}, ${escapeHtml(JSON.stringify(att.original_filename))})">
+                            <small class="d-block text-truncate mt-1" title="${escapeHtml(att.original_filename)}">${escapeHtml(att.original_filename)}</small>
                         </div>`;
                 }
 
                 const icon = getFileIcon(att.original_filename);
                 return `
-                    <a href="${downloadUrl}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2" download="${att.original_filename}">
-                        <i class="${icon}"></i>
-                        <span class="text-truncate" style="max-width:200px;">${att.original_filename}</span>
-                        <small class="text-muted">(${formatFileSize(att.file_size)})</small>
+                    <a href="${downloadUrl}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2" download="${escapeHtml(att.original_filename)}">
+                        <i class="${escapeHtml(icon)}"></i>
+                        <span class="text-truncate" style="max-width:200px;">${escapeHtml(att.original_filename)}</span>
+                        <small class="text-muted">(${escapeHtml(formatFileSize(att.file_size))})</small>
                     </a>`;
             }).join('');
 
@@ -1678,7 +1687,7 @@
     function renderPhotoThumbnail(photo) {
         const container = document.getElementById('photoThumbnail');
 
-        const fileUrl = `/api/help-desk/v2/attachments/${photo.id}/download`;
+        const fileUrl = `/api/help-desk/v2/attachments/${Number(photo.id)}/download`;
         const isImage = photo.mime_type && photo.mime_type.startsWith('image/');
         const uploaded = `<i class="fas fa-clock me-1"></i>Subida ${HelpdeskUtils.formatTimeAgo(photo.uploaded_at)}`;
 
@@ -1691,7 +1700,7 @@
 
         if (isImage) {
             container.innerHTML = `
-                <div class="photo-thumbnail" onclick="openPhotoModal('${fileUrl}')">
+                <div class="photo-thumbnail" onclick="openPhotoModal(${escapeHtml(JSON.stringify(fileUrl))})">
                     <img src="${fileUrl}" alt="Foto del problema" class="img-thumbnail">
                     <div class="photo-overlay">
                         <i class="fas fa-search-plus fa-2x"></i>
@@ -1708,12 +1717,12 @@
         const size = photo.file_size ? formatFileSize(photo.file_size) : '';
         container.innerHTML = `
             <div class="border rounded p-3 d-flex align-items-center gap-3">
-                <i class="${icon} fa-2x text-secondary"></i>
+                <i class="${escapeHtml(icon)} fa-2x text-secondary"></i>
                 <div class="flex-grow-1" style="min-width:0;">
-                    <div class="fw-semibold text-truncate" title="${photo.original_filename}">${photo.original_filename}</div>
-                    <small class="text-muted">${size ? size + ' · ' : ''}${uploaded}</small>
+                    <div class="fw-semibold text-truncate" title="${escapeHtml(photo.original_filename)}">${escapeHtml(photo.original_filename)}</div>
+                    <small class="text-muted">${size ? escapeHtml(size) + ' · ' : ''}${uploaded}</small>
                 </div>
-                <a href="${fileUrl}" download="${photo.original_filename}" class="btn btn-sm btn-outline-primary">
+                <a href="${fileUrl}" download="${escapeHtml(photo.original_filename)}" class="btn btn-sm btn-outline-primary">
                     <i class="fas fa-download me-1"></i>Descargar
                 </a>
             </div>
@@ -1738,9 +1747,7 @@
 
                 try {
                     const errorData = await response.json();
-                    if (errorData.message) {
-                        errorMessage = errorData.message;
-                    }
+                    errorMessage = HelpdeskUtils.errorMessage(errorData, errorMessage);
                 } catch (e) {
                     // No se pudo parsear el JSON
                 }
@@ -1825,6 +1832,7 @@
                 try {
                     const commentsResponse = await HelpdeskUtils.api.getComments(ticketId);
                     renderComments(commentsResponse.comments || []);
+                    markCommentsSeen();
                 } catch (e) {
                     console.error('Error recargando comentarios:', e);
                 }
@@ -1913,7 +1921,7 @@
             return `
                 <span class="badge bg-light text-dark border d-flex align-items-center gap-1 py-1 px-2">
                     <i class="${icon} me-1"></i>
-                    <span class="text-truncate" style="max-width:120px;">${file.name}</span>
+                    <span class="text-truncate" style="max-width:120px;">${escapeHtml(file.name)}</span>
                     <button type="button" class="btn-close btn-close-sm ms-1" style="font-size:0.6em;"
                         onclick="removeCommentFile(${idx})"></button>
                 </span>`;
@@ -1998,25 +2006,25 @@
 
         container.innerHTML = attachments.map(att => {
             const isImage = att.mime_type && att.mime_type.startsWith('image/');
-            const downloadUrl = `/api/help-desk/v2/attachments/${att.id}/download`;
+            const downloadUrl = `/api/help-desk/v2/attachments/${Number(att.id)}/download`;
             const icon = isImage ? 'fas fa-image text-info' : getFileIcon(att.original_filename);
 
             return `
                 <div class="d-flex align-items-center justify-content-between border rounded p-2 mb-2">
                     <div class="d-flex align-items-center gap-2 flex-grow-1 min-width-0">
                         ${isImage ? `<img src="${downloadUrl}" class="rounded" style="width:40px;height:40px;object-fit:cover;cursor:pointer;"
-                            onclick="viewAttachmentImage('${downloadUrl}', '${att.original_filename}')">` :
-                `<i class="${icon} fa-lg"></i>`}
+                            onclick="viewAttachmentImage(${escapeHtml(JSON.stringify(downloadUrl))}, ${escapeHtml(JSON.stringify(att.original_filename))})">` :
+                `<i class="${escapeHtml(icon)} fa-lg"></i>`}
                         <div class="min-width-0">
-                            <div class="text-truncate fw-semibold" style="max-width:300px;" title="${att.original_filename}">${att.original_filename}</div>
-                            <small class="text-muted">${formatFileSize(att.file_size)} - ${HelpdeskUtils.formatTimeAgo(att.uploaded_at)}</small>
+                            <div class="text-truncate fw-semibold" style="max-width:300px;" title="${escapeHtml(att.original_filename)}">${escapeHtml(att.original_filename)}</div>
+                            <small class="text-muted">${escapeHtml(formatFileSize(att.file_size))} - ${HelpdeskUtils.formatTimeAgo(att.uploaded_at)}</small>
                         </div>
                     </div>
                     <div class="d-flex gap-1 flex-shrink-0">
-                        <a href="${downloadUrl}" class="btn btn-sm btn-outline-primary" download="${att.original_filename}" title="Descargar">
+                        <a href="${downloadUrl}" class="btn btn-sm btn-outline-primary" download="${escapeHtml(att.original_filename)}" title="Descargar">
                             <i class="fas fa-download"></i>
                         </a>
-                        <button class="btn btn-sm btn-outline-danger" onclick="deleteResolutionFile(${att.id})" title="Eliminar">
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteResolutionFile(${Number(att.id)})" title="Eliminar">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
@@ -2092,7 +2100,7 @@
     function viewAttachmentImage(url, title) {
         const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('attachmentImageModal'));
         document.getElementById('attachmentImageModalImg').src = url;
-        document.getElementById('attachmentImageTitle').innerHTML = `<i class="fas fa-image me-2"></i>${title || 'Imagen'}`;
+        document.getElementById('attachmentImageTitle').innerHTML = `<i class="fas fa-image me-2"></i>${escapeHtml(title || 'Imagen')}`;
         modal.show();
     }
 

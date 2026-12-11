@@ -253,7 +253,7 @@
                 <div class="text-center py-5">
                     <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
                     <p class="text-danger">Error al cargar usuarios del departamento</p>
-                    <small class="text-muted">${error.message}</small>
+                    <small class="text-muted">${escHtml(error.message)}</small>
                 </div>
             `;
         }
@@ -281,16 +281,16 @@
                             <i class="fas fa-user"></i>
                         </div>
                         <div>
-                            <div class="fw-bold">${user.name}</div>
+                            <div class="fw-bold">${escHtml(user.name)}</div>
                             <small class="text-muted d-block">
-                                <i class="fas fa-envelope me-1"></i>${user.email || user.username}
+                                <i class="fas fa-envelope me-1"></i>${escHtml(user.email || user.username)}
                             </small>
                             <small class="text-muted d-block">
-                                <i class="fas fa-briefcase me-1"></i>${user.position.title}
+                                <i class="fas fa-briefcase me-1"></i>${escHtml(user.position.title)}
                             </small>
                             ${user.assignment.start_date ? `
                                 <small class="text-muted d-block">
-                                    <i class="fas fa-calendar me-1"></i>Desde: ${new Date(user.assignment.start_date).toLocaleDateString('es-ES')}
+                                    <i class="fas fa-calendar me-1"></i>Desde: ${escHtml(new Date(user.assignment.start_date).toLocaleDateString('es-ES'))}
                                 </small>
                             ` : ''}
                         </div>
@@ -300,11 +300,11 @@
                             ${user.is_active ? 'Activo' : 'Inactivo'}
                         </span>
                         <span class="badge bg-info">
-                            ${user.ticket_count || 0} tickets
+                            ${Number(user.ticket_count) || 0} tickets
                         </span>
                         ${user.role ? `
                             <span class="badge bg-secondary">
-                                ${user.role}
+                                ${escHtml(user.role)}
                             </span>
                         ` : ''}
                     </div>
@@ -351,9 +351,9 @@
                                 <i class="fas fa-${icon}"></i>
                             </div>
                             <div class="flex-grow-1">
-                                <div class="fw-bold small">${ticket.title}</div>
+                                <div class="fw-bold small">${escHtml(ticket.title)}</div>
                                 <small class="text-muted">
-                                    ${ticket.requester?.name} • ${HelpdeskUtils.formatTimeAgo(ticket.created_at)}
+                                    ${escHtml(ticket.requester?.name)} • ${HelpdeskUtils.formatTimeAgo(ticket.created_at)}
                                 </small>
                             </div>
                             ${HelpdeskUtils.getStatusBadge(ticket.status)}
@@ -449,7 +449,7 @@
             } else {
                 select.innerHTML = '<option value="">Selecciona una categoría</option>' +
                     cats.map(c =>
-                        `<option value="${c.id}">${escHtml(c.name)}</option>`
+                        `<option value="${escHtml(c.id)}">${escHtml(c.name)}</option>`
                     ).join('');
             }
             select.disabled = false;
@@ -506,14 +506,11 @@
             const data = await resp.json();
 
             if (!resp.ok) {
-                const msg = (data.detail && typeof data.detail === 'object')
-                    ? (data.detail.message || data.detail.error || 'Error al crear ticket')
-                    : (typeof data.detail === 'string' ? data.detail : 'Error al crear ticket');
-                throw new Error(msg);
+                throw new Error(HelpdeskUtils.errorMessage(data, 'Error al crear ticket'));
             }
 
             HelpdeskUtils.showToast(
-                `Ticket ${escHtml(data.ticket?.ticket_number || '')} creado exitosamente`,
+                `Ticket ${data.ticket?.ticket_number || ''} creado exitosamente`,
                 'success'
             );
 
@@ -579,7 +576,7 @@
                     const percent = Math.round(count / total * 100);
                     return `
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span>${cat}</span>
+                            <span>${escHtml(cat)}</span>
                             <div class="d-flex align-items-center">
                                 <div class="progress me-2" style="width: 100px; height: 8px;">
                                     <div class="progress-bar bg-primary" style="width: ${percent}%"></div>
@@ -608,7 +605,7 @@
         try {
             const res = await fetch('/api/help-desk/v2/department-head/pending-tasks');
             const json = await res.json();
-            if (!json.success) throw new Error(json.error || 'Error al cargar tareas');
+            if (!json.success) throw new Error(HelpdeskUtils.errorMessage(json, 'Error al cargar tareas'));
 
             renderPendingTasks(json.data);
         } catch (error) {
@@ -658,7 +655,7 @@
                         <i class="fas fa-box-open text-primary" style="width:18px;"></i>
                         <div>
                             <div class="fw-semibold small">${escHtml(c.folio)} — Campaña de Inventario</div>
-                            <div class="text-muted" style="font-size:.8rem;">Pendiente de validación${c.pending_count ? ' · ' + c.pending_count + ' equipos' : ''}</div>
+                            <div class="text-muted" style="font-size:.8rem;">Pendiente de validación${c.pending_count ? ' · ' + (Number(c.pending_count) || 0) + ' equipos' : ''}</div>
                         </div>
                     </div>
                     <a href="${escHtml(c.url)}" class="btn btn-sm btn-outline-primary">
@@ -697,7 +694,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <i class="fas fa-star text-info" style="width:18px;"></i>
                         <div>
-                            <div class="fw-semibold small">${unratedCount} ticket${unratedCount > 1 ? 's' : ''} sin calificar</div>
+                            <div class="fw-semibold small">${Number(unratedCount) || 0} ticket${unratedCount > 1 ? 's' : ''} sin calificar</div>
                             <div class="text-muted" style="font-size:.8rem;">Los usuarios aún no han evaluado la atención</div>
                         </div>
                     </div>
@@ -743,7 +740,7 @@
             const data = await resp.json();
 
             if (!resp.ok || !data.success) {
-                throw new Error(data.detail || data.message || 'Error al cargar secretarias');
+                throw new Error(HelpdeskUtils.errorMessage(data, 'Error al cargar secretarias'));
             }
 
             renderSecretaries(data.data || []);
@@ -780,7 +777,7 @@
                     </div>
                 </div>
                 <button class="btn btn-sm btn-outline-warning"
-                        onclick="resetSecretaryPassword(${s.id}, '${escapeHtml(s.full_name)}')"
+                        onclick="resetSecretaryPassword(${Number(s.id)}, ${escapeHtml(JSON.stringify(s.full_name || ''))})"
                         title="Resetear contraseña de ${escapeHtml(s.full_name)}">
                     <i class="fas fa-redo-alt me-1"></i><span class="d-none d-md-inline">Resetear</span>
                 </button>
@@ -807,11 +804,11 @@
             const data = await resp.json();
 
             if (!resp.ok || !data.success) {
-                throw new Error(data.detail || data.message || 'Error al resetear');
+                throw new Error(HelpdeskUtils.errorMessage(data, 'Error al resetear'));
             }
 
             HelpdeskUtils.showToast(
-                `Contraseña de ${escapeHtml(fullName)} reseteada. Contraseña temporal: tecno#2K`,
+                `Contraseña de ${fullName} reseteada. Contraseña temporal: tecno#2K`,
                 'success'
             );
             await loadSecretaries();
@@ -849,7 +846,7 @@
                 const data = await resp.json();
 
                 if (!resp.ok || !data.success) {
-                    throw new Error(data.detail || data.message || 'Error al restablecer');
+                    throw new Error(HelpdeskUtils.errorMessage(data, 'Error al restablecer'));
                 }
 
                 HelpdeskUtils.showToast('Contraseña restablecida a tecno#2K. Cerrando sesión...', 'success');

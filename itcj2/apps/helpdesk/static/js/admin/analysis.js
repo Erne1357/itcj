@@ -217,10 +217,10 @@
             const AREA = { DESARROLLO: 'info', SOPORTE: 'success' };
 
             return `<tr class="${rowClass}">
-                <td><button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none" onclick="window.showTicketSummaryFromAnalysis(${t.id})">${esc(t.ticket_number)}</button></td>
+                <td><button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none" onclick="window.showTicketSummaryFromAnalysis(${Number(t.id)})">${esc(t.ticket_number)}</button></td>
                 <td class="text-muted small d-none d-sm-table-cell" style="max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(t.title)}</td>
-                <td class="text-center"><span class="badge bg-${PRIO[t.priority] || 'secondary'}-subtle text-${PRIO[t.priority] || 'secondary'}">${t.priority}</span></td>
-                <td class="text-center"><span class="badge bg-${AREA[t.area] || 'secondary'}-subtle text-${AREA[t.area] || 'secondary'}">${t.area}</span></td>
+                <td class="text-center"><span class="badge bg-${PRIO[t.priority] || 'secondary'}-subtle text-${PRIO[t.priority] || 'secondary'}">${esc(t.priority)}</span></td>
+                <td class="text-center"><span class="badge bg-${AREA[t.area] || 'secondary'}-subtle text-${AREA[t.area] || 'secondary'}">${esc(t.area)}</span></td>
                 <td class="text-center fw-bold">${esc(metricVal)}</td>
                 <td class="text-center d-none d-md-table-cell">${t.rating_attention ? t.rating_attention + ' ⭐' : '—'}</td>
                 <td class="text-center text-muted small d-none d-lg-table-cell">${t.created_at ? new Date(t.created_at).toLocaleDateString('es-MX') : '—'}</td>
@@ -308,9 +308,9 @@
         const PRIO = { URGENTE: 'danger', ALTA: 'warning', MEDIA: 'primary', BAJA: 'success' };
         tbody.innerHTML = cluster.tickets.map(t => `
             <tr>
-                <td><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold small" onclick="window.showTicketSummaryFromAnalysis(${t.id})">${esc(t.ticket_number)}</button></td>
+                <td><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold small" onclick="window.showTicketSummaryFromAnalysis(${Number(t.id)})">${esc(t.ticket_number)}</button></td>
                 <td class="text-muted small d-none d-sm-table-cell">${esc(t.title)}</td>
-                <td><span class="badge bg-${PRIO[t.priority] || 'secondary'}-subtle text-${PRIO[t.priority] || 'secondary'} small">${t.priority}</span></td>
+                <td><span class="badge bg-${PRIO[t.priority] || 'secondary'}-subtle text-${PRIO[t.priority] || 'secondary'} small">${esc(t.priority)}</span></td>
                 <td class="text-center">${t.resolution_hours}h</td>
                 <td class="text-center">${t.rating} ⭐</td>
             </tr>`).join('');

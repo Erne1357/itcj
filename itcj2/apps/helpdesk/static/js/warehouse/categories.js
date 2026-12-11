@@ -29,8 +29,8 @@ const WarehouseCategories = (function () {
         }
         list.innerHTML = cats.map(c => `
             <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
-               onclick="WarehouseCategories.selectCategory(${c.id}, '${c.name.replace(/'/g, "\\'")}'); return false;">
-                <span><i class="fas fa-folder text-primary me-2"></i>${c.name}</span>
+               onclick="WarehouseCategories.selectCategory(${Number(c.id)}, ${HelpdeskUtils.escapeHtml(JSON.stringify(c.name))}); return false;">
+                <span><i class="fas fa-folder text-primary me-2"></i>${HelpdeskUtils.escapeHtml(c.name)}</span>
                 <span class="badge bg-info rounded-pill">${c.subcategories?.length || 0}</span>
             </a>`).join('');
     }
@@ -69,11 +69,11 @@ const WarehouseCategories = (function () {
         }
         const rows = subs.map(s => `
             <tr>
-                <td>${s.name}</td>
-                <td class="text-muted">${s.description || '-'}</td>
+                <td>${HelpdeskUtils.escapeHtml(s.name)}</td>
+                <td class="text-muted">${HelpdeskUtils.escapeHtml(s.description) || '-'}</td>
                 <td>
                     <button class="btn btn-sm btn-outline-secondary"
-                        onclick="WarehouseCategories.editSubcategory(${s.id}, '${s.name.replace(/'/g, "\\'")}', '${(s.description||'').replace(/'/g, "\\'")}')">
+                        onclick="WarehouseCategories.editSubcategory(${Number(s.id)}, ${HelpdeskUtils.escapeHtml(JSON.stringify(s.name))}, ${HelpdeskUtils.escapeHtml(JSON.stringify(s.description || ''))})">
                         <i class="fas fa-edit"></i>
                     </button>
                 </td>
@@ -103,7 +103,7 @@ const WarehouseCategories = (function () {
 
         try {
             const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-            if (!res.ok) throw new Error((await res.json()).detail || 'Error');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(await res.json(), 'Error'));
             bootstrap.Modal.getInstance(document.getElementById('categoryModal')).hide();
             HelpdeskUtils.showToast('Categoría guardada.', 'success');
             load();
@@ -132,7 +132,7 @@ const WarehouseCategories = (function () {
 
         try {
             const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-            if (!res.ok) throw new Error((await res.json()).detail || 'Error');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(await res.json(), 'Error'));
             bootstrap.Modal.getInstance(document.getElementById('subcategoryModal')).hide();
             HelpdeskUtils.showToast('Subcategoría guardada.', 'success');
             if (selectedCatId) loadSubcategories(selectedCatId);

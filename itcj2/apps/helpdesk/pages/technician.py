@@ -147,13 +147,32 @@ def dashboard(
     if is_htmx and not is_boost:
         from itcj2.templates import render
 
+        from itcj2.apps.helpdesk.services.comment_inbox_service import CommentInboxService
+        from itcj2.database import SessionLocal
+
         tab = p.get("tab", "assigned")
         hist = p.get("hist", "all")
         search = (p.get("search", "") or "").strip() or None
+        if tab == "comments":
+            _db = SessionLocal()
+            try:
+                inbox = CommentInboxService.inbox(_db, user_id)
+            finally:
+                _db.close()
+            return render(request, "helpdesk/technician/_dashboard_comments.html", {
+                "rows": inbox["rows"], "total": inbox["total"], "oob": True,
+            })
         tickets = _query_tech_tickets(user_id, user_roles, tab, hist, search)
+        # La bandeja se calcula fuera de `_query_tech_tabs` (mismo valor en ambos caminos).
+        _db = SessionLocal()
+        try:
+            unread_map = CommentInboxService.unread_map(CommentInboxService.inbox(_db, user_id))
+        finally:
+            _db.close()
         badge_id, badge_cls = _BADGE_MAP.get(tab, (None, None))
         return render(request, "helpdesk/technician/_dashboard_list.html", {
             "tickets": tickets,
+            "unread_map": unread_map,
             "tab": tab,
             "oob": bool(badge_id),
             "badge_id": badge_id,
@@ -161,6 +180,7 @@ def dashboard(
             "can_split": split_scope,
         })
 
+    from itcj2.apps.helpdesk.services.comment_inbox_service import CommentInboxService
     from itcj2.database import SessionLocal
 
     # UNA sesión para el permiso de almacén y las 4 pestañas (perf 2026-10-07).
@@ -181,6 +201,7 @@ def dashboard(
             "t_team": tabs["team"],
             "t_resolved": tabs["resolved"],
         }
+        inbox = CommentInboxService.inbox(_db, user_id)
     finally:
         _db.close()
 
@@ -189,6 +210,10 @@ def dashboard(
         "active_page": "tech_dashboard",
         "can_consume_warehouse": can_consume_warehouse,
         "can_split": split_scope,
+        "unread_map": CommentInboxService.unread_map(inbox),
+        "comment_rows": inbox["rows"],
+        "comment_total": inbox["total"],
+        "tech_area": _tech_team(user_roles) or "",
         **listas,
     })
 

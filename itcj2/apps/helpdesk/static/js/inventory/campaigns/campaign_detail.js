@@ -36,7 +36,7 @@
     };
 
     function itemStatusBadge(status) {
-        const s = ITEM_STATUS_LABELS[status] || { label: status, cls: 'bg-secondary' };
+        const s = ITEM_STATUS_LABELS[status] || { label: escGroup(status), cls: 'bg-secondary' };
         return `<span class="badge ${s.cls}">${s.label}</span>`;
     }
 
@@ -56,7 +56,7 @@
     }
 
     function statusBadge(status) {
-        const s = STATUS_LABELS[status] || { label: status, cls: 'bg-secondary' };
+        const s = STATUS_LABELS[status] || { label: escGroup(status), cls: 'bg-secondary' };
         return `<span class="badge ${s.cls}">${s.label}</span>`;
     }
 
@@ -68,7 +68,7 @@
         try {
             const res = await fetch(API_BASE);
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             campaignData = data.data;
             renderCampaign(campaignData);
             loadItems();
@@ -162,7 +162,7 @@
         try {
             const res = await fetch(`/api/help-desk/v2/inventory/items?campaign_id=${CAMPAIGN_ID}&per_page=100`);
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
 
             const items = data.data || [];
             if (countBadge) countBadge.textContent = items.length;
@@ -178,7 +178,7 @@
             tbody.innerHTML = items.map(item => buildItemRow(item, isOpen)).join('');
         } catch (err) {
             tbody.innerHTML = `<tr><td colspan="6" class="text-center py-3 text-danger">
-                Error: ${err.message}</td></tr>`;
+                Error: ${escGroup(err.message)}</td></tr>`;
         }
     }
 
@@ -187,13 +187,13 @@
             ? '<i class="fas fa-lock text-warning" title="Bloqueado"></i>'
             : '<i class="fas fa-lock-open text-muted" title="Sin bloquear"></i>';
         const predLink = item.predecessor_item_id
-            ? `<a href="/help-desk/inventory/items/${item.predecessor_item_id}" target="_blank" class="small">
+            ? `<a href="/help-desk/inventory/items/${Number(item.predecessor_item_id)}" target="_blank" class="small">
                  <i class="fas fa-history"></i> Ver
                </a>`
             : '—';
         const unassignBtn = (CAN_MANAGE && isOpen)
             ? `<td class="text-center">
-                 <button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="unassignItem(${item.id})" title="Desvincular">
+                 <button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="unassignItem(${Number(item.id)})" title="Desvincular">
                      <i class="fas fa-times"></i>
                  </button>
                </td>`
@@ -201,11 +201,11 @@
 
         return `<tr>
             <td class="ps-3">
-                <a href="/help-desk/inventory/items/${item.id}" target="_blank">
-                    ${item.inventory_number}
+                <a href="/help-desk/inventory/items/${Number(item.id)}" target="_blank">
+                    ${escGroup(item.inventory_number)}
                 </a>
             </td>
-            <td class="d-none d-sm-table-cell">${item.brand || '—'} ${item.model || ''}</td>
+            <td class="d-none d-sm-table-cell">${escGroup(item.brand) || '—'} ${escGroup(item.model)}</td>
             <td class="d-none d-md-table-cell">${itemStatusBadge(item.status)}</td>
             <td class="d-none d-lg-table-cell">${predLink}</td>
             <td class="text-center">${lockedIcon}</td>
@@ -232,8 +232,8 @@
                     <div>
                         ${icon}
                         <strong class="ms-1">${v.action === 'APPROVED' ? 'Aprobada' : 'Rechazada'}</strong>
-                        <div class="small text-muted">${v.performed_by ? v.performed_by.full_name : '—'}</div>
-                        ${v.notes ? `<div class="small mt-1">${v.notes}</div>` : ''}
+                        <div class="small text-muted">${v.performed_by ? escGroup(v.performed_by.full_name) : '—'}</div>
+                        ${v.notes ? `<div class="small mt-1">${escGroup(v.notes)}</div>` : ''}
                     </div>
                     <small class="text-muted">${fmtDate(v.performed_at)}</small>
                 </div>
@@ -258,7 +258,7 @@
         try {
             const res = await fetch(`${API_BASE}/close`, { method: 'POST' });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             HelpdeskUtils.showToast(data.message, 'success');
             _reloadTimer1 = setTimeout(() => window.HelpdeskPage.refresh(), 1200);
         } catch (err) {
@@ -281,7 +281,7 @@
         try {
             const res = await fetch(`${API_BASE}/reopen`, { method: 'POST' });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             HelpdeskUtils.showToast(data.message, 'success');
             _reloadTimer2 = setTimeout(() => window.HelpdeskPage.refresh(), 1200);
         } catch (err) {
@@ -302,7 +302,7 @@
         try {
             const res = await fetch(`${API_BASE}/items/${itemId}`, { method: 'DELETE' });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             HelpdeskUtils.showToast('Equipo desvinculado', 'success');
             loadItems();
             loadGroupsView();
@@ -384,7 +384,7 @@
                 <option value="__global__">🌐 Sólo globales (sin grupo)</option>
             `;
             const grpOptions = groups.map(g =>
-                `<option value="${g.id}">🏫 ${g.name}</option>`
+                `<option value="${Number(g.id)}">🏫 ${escGroup(g.name)}</option>`
             ).join('');
             select.innerHTML = fixed + grpOptions;
         } catch (err) {
@@ -446,7 +446,7 @@
                 const gName = bulkGroupsCache[gid] || `Grupo ${gid}`;
                 sections.push(`
                     <div class="bulk-section-header py-1 px-2 bg-info bg-opacity-10 small fw-bold border-bottom mt-2">
-                        🏫 ${gName} <span class="badge bg-info ms-1">${byGroup[gid].length}</span>
+                        🏫 ${escGroup(gName)} <span class="badge bg-info ms-1">${byGroup[gid].length}</span>
                     </div>
                     ${byGroup[gid].map(_buildBulkCard).join('')}
                 `);
@@ -455,7 +455,7 @@
             list.innerHTML = sections.join('');
         } catch (err) {
             list.innerHTML = `<div class="text-center text-danger py-3 small">
-                <i class="fas fa-exclamation-circle"></i> ${err.message}</div>`;
+                <i class="fas fa-exclamation-circle"></i> ${escGroup(err.message)}</div>`;
         }
     }
 
@@ -465,26 +465,26 @@
                      (item.itcj_serial ? ' · ' + item.itcj_serial : '');
         const groupBadge = item.group_id
             ? `<span class="badge bg-info ms-1" title="Pertenece al grupo">
-                   🏫 ${bulkGroupsCache[item.group_id] || 'Grupo'}
+                   🏫 ${escGroup(bulkGroupsCache[item.group_id]) || 'Grupo'}
                </span>`
             : `<span class="badge bg-secondary ms-1" title="Equipo global sin grupo">
                    🌐 Global
                </span>`;
         return `
-        <div class="bulk-item-card${sel ? ' selected' : ''}" data-id="${item.id}"
-             onclick="toggleBulkItem(${item.id})">
+        <div class="bulk-item-card${sel ? ' selected' : ''}" data-id="${Number(item.id)}"
+             onclick="toggleBulkItem(${Number(item.id)})">
             <div class="d-flex align-items-center px-3 py-2">
                 <div class="bulk-item-icon me-3">
                     <i class="fas ${sel ? 'fa-check-circle' : 'fa-circle'}"></i>
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
                     <div class="d-flex align-items-center flex-wrap">
-                        <strong class="me-2">${item.inventory_number}</strong>
+                        <strong class="me-2">${escGroup(item.inventory_number)}</strong>
                         ${itemStatusBadge(item.status)}
                         ${groupBadge}
                         ${item.is_locked ? '<i class="fas fa-lock text-warning ms-1" title="Bloqueado"></i>' : ''}
                     </div>
-                    ${desc ? `<div class="small text-muted text-truncate">${desc}</div>` : ''}
+                    ${desc ? `<div class="small text-muted text-truncate">${escGroup(desc)}</div>` : ''}
                 </div>
             </div>
         </div>`;
@@ -521,7 +521,7 @@
                 body: JSON.stringify({ item_ids: [...selectedItemIds] }),
             });
             const data = await res.json();
-            if (!data.success) throw new Error(data.error);
+            if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
             const inst = modalInstance('modal-bulk-assign');
             if (inst) inst.hide();
             HelpdeskUtils.showToast(data.message, 'success');
@@ -590,7 +590,7 @@
         try {
             const res = await fetch(`${API_BASE}/groups-view`);
             const json = await res.json();
-            if (!json.success) throw new Error(json.error || 'Error');
+            if (!json.success) throw new Error(HelpdeskUtils.errorMessage(json, 'Error'));
             groupsData = json.data.groups || [];
             const canEdit = json.data.can_edit;
             el('groups-count').textContent = groupsData.length;
@@ -633,7 +633,7 @@
                         <span class="text-muted small ms-2">${escGroup(g.code)} · ${escGroup(g.group_type)}</span>
                         ${g.building ? `<span class="badge bg-light text-dark ms-1">${escGroup(g.building)}${g.floor ? ' P'+escGroup(g.floor) : ''}</span>` : ''}
                     </div>
-                    <span class="badge bg-info text-white">${g.items_count} equipos${inCamp ? ' · ' + inCamp + ' en campaña' : ''}</span>
+                    <span class="badge bg-info text-white">${Number(g.items_count)} equipos${inCamp ? ' · ' + inCamp + ' en campaña' : ''}</span>
                 </div>
                 <div class="card-body py-2">
                     ${g.items.length === 0
@@ -651,11 +651,11 @@
         const lockedBadge = item.is_locked ? '<i class="fas fa-lock text-warning ms-1" title="Validado/Bloqueado"></i>' : '';
         const actionBtns = canEdit && CAN_MANAGE
             ? `<button class="btn btn-sm btn-link p-0 ms-2 btn-move-item"
-                       data-item-id="${item.id}"
+                       data-item-id="${Number(item.id)}"
                        data-item-label="${escGroup(item.inventory_number)} - ${escGroup(item.brand || '')} ${escGroup(item.model || '')}">
                    <i class="fas fa-arrows-alt"></i>
                </button>${groupId ? `<button class="btn btn-sm btn-link p-0 ms-1 text-danger btn-remove-from-group"
-                       data-item-id="${item.id}" data-group-id="${groupId}" title="Quitar del grupo">
+                       data-item-id="${Number(item.id)}" data-group-id="${Number(groupId)}" title="Quitar del grupo">
                    <i class="fas fa-times"></i>
                </button>` : ''}`
             : '';
@@ -699,7 +699,7 @@
                         }),
                     });
                     const data = await res.json();
-                    if (!data.success) throw new Error(data.error || data.detail?.error || 'Error');
+                    if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
                     HelpdeskUtils.showToast('Grupo creado', 'success');
                     const inst = modalInstance('modal-new-group');
                     if (inst) inst.hide();
@@ -733,7 +733,7 @@
                     try {
                         const res = await fetch(`${API_BASE}/groups/${groupId}/items/${itemId}`, {method: 'DELETE'});
                         const data = await res.json();
-                        if (!data.success) throw new Error(data.error || data.detail?.error || 'Error');
+                        if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
                         HelpdeskUtils.showToast('Equipo removido del grupo', 'success');
                         loadGroupsView();
                     } catch (err) {
@@ -765,7 +765,7 @@
                         res = await fetch(`${API_BASE}/groups/${item.group_id}/items/${itemId}`, {method: 'DELETE'});
                     }
                     data = await res.json();
-                    if (!data.success) throw new Error(data.error || data.detail?.error || 'Error');
+                    if (!data.success) throw new Error(HelpdeskUtils.errorMessage(data, 'Error'));
                     HelpdeskUtils.showToast('Equipo movido', 'success');
                     const inst = modalInstance('modal-move-item');
                     if (inst) inst.hide();
@@ -790,7 +790,7 @@
         el('move-item-label').textContent = itemLabel;
         const select = el('move-item-group-select');
         select.innerHTML = '<option value="">— Sin grupo —</option>' +
-            groupsData.map(g => `<option value="${g.id}">${escGroup(g.name)}</option>`).join('');
+            groupsData.map(g => `<option value="${Number(g.id)}">${escGroup(g.name)}</option>`).join('');
         const btn = el('btn-confirm-move-item');
         btn.dataset.itemId = itemId;
         const inst = modalInstance('modal-move-item');

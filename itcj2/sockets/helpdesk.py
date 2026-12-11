@@ -247,8 +247,12 @@ async def broadcast_ticket_status_changed(
     await sio.emit("ticket_status_changed", payload, to=_admin_room(), namespace=NAMESPACE)
 
 
-async def broadcast_ticket_comment_added(ticket_id: int, payload: dict, actor_id: int = None):
+async def broadcast_ticket_comment_added(ticket_id: int, payload: dict, actor_id: int = None, assignee_id: int = None):
     """Broadcast cuando se agrega un comentario a un ticket.
+
+    Además del room del ticket, avisa al técnico asignado (`tech:{id}`) para que su
+    dashboard refresque la bandeja de comentarios; no si él mismo es el autor.
+
 
     Único caller: `notification_helper.notify_comment_added` (fire-and-forget vía
     `_async_broadcast`). A diferencia de los demás eventos, aquí SÍ es el sitio
@@ -257,6 +261,8 @@ async def broadcast_ticket_comment_added(ticket_id: int, payload: dict, actor_id
     """
     payload = {**payload, "actor_id": actor_id}
     await sio.emit("ticket_comment_added", payload, to=_ticket_room(ticket_id), namespace=NAMESPACE)
+    if assignee_id and assignee_id != actor_id:
+        await sio.emit("ticket_comment_added", payload, to=_tech_room(assignee_id), namespace=NAMESPACE)
 
 
 async def broadcast_ticket_self_assigned(ticket_id: int, area: str, payload: dict, actor_id: int = None):

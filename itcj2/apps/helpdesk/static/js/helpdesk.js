@@ -317,10 +317,9 @@ function mostrarNotificacion(mensaje, tipo = 'success') {
     const notif = document.createElement('div');
     notif.className = `alert alert-${tipo} alert-dismissible fade show position-fixed`;
     notif.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
-    notif.innerHTML = `
-        ${mensaje}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
+    // home_landing.html no carga helpdesk-utils.js: el texto va como nodo, no como HTML.
+    notif.innerHTML = '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+    notif.prepend(document.createTextNode(mensaje));
     document.body.appendChild(notif);
     
     setTimeout(() => {

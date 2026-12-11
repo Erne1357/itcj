@@ -236,7 +236,7 @@
             const inactiveClass = cat.is_active ? '' : 'cat-row--inactive';
 
             return `
-                <div class="category-row ${inactiveClass}" data-id="${cat.id}" data-area="${escapeHtml(area)}">
+                <div class="category-row ${inactiveClass}" data-id="${Number(cat.id)}" data-area="${escapeHtml(area)}">
                     <span class="drag-handle" title="Arrastrar para reordenar">
                         <i class="fas fa-grip-vertical"></i>
                     </span>
@@ -257,19 +257,19 @@
                     <div class="cat-row-actions">
                         <div class="form-check form-switch mb-0" title="${cat.is_active ? 'Desactivar' : 'Activar'}">
                             <input class="form-check-input cat-toggle" type="checkbox"
-                                   data-id="${cat.id}" data-area="${escapeHtml(area)}"
+                                   data-id="${Number(cat.id)}" data-area="${escapeHtml(area)}"
                                    ${cat.is_active ? 'checked' : ''}>
                         </div>
                         <button class="btn btn-sm btn-outline-primary cat-btn-fields" title="Editar campos personalizados"
-                                data-id="${cat.id}" data-name="${escapeHtml(cat.name)}" data-area="${escapeHtml(area)}">
+                                data-id="${Number(cat.id)}" data-name="${escapeHtml(cat.name)}" data-area="${escapeHtml(area)}">
                             <i class="fas fa-list-ul"></i>
                         </button>
                         <button class="btn btn-sm btn-outline-secondary cat-btn-edit" title="Editar nombre y descripción"
-                                data-id="${cat.id}">
+                                data-id="${Number(cat.id)}">
                             <i class="fas fa-pencil-alt"></i>
                         </button>
                         <button class="btn btn-sm btn-outline-danger cat-btn-delete" title="Eliminar categoría"
-                                data-id="${cat.id}" data-name="${escapeHtml(cat.name)}">
+                                data-id="${Number(cat.id)}" data-name="${escapeHtml(cat.name)}">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
@@ -417,7 +417,7 @@
         const stats = statsMap[id] || {};
         if ((stats.tickets_count || 0) > 0) {
             HelpdeskUtils.showToast(
-                `No se puede eliminar "${escapeHtml(name)}" — tiene ${stats.tickets_count} ticket(s) asociado(s).`,
+                `No se puede eliminar "${name}" — tiene ${stats.tickets_count} ticket(s) asociado(s).`,
                 'warning'
             );
             return;

@@ -71,7 +71,7 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
             const json = await resp.json();
-            if (!resp.ok || !json.success) throw new Error((json.detail && json.detail.error) || json.error || 'No se pudo cargar el equipo');
+            if (!resp.ok || !json.success) throw new Error(HelpdeskUtils.errorMessage(json, 'No se pudo cargar el equipo'));
             item = json.data;
         } catch (err) {
             console.error(err);
@@ -139,14 +139,14 @@
                 { headers: { 'X-Requested-With': 'XMLHttpRequest' } }
             );
             const json = await resp.json();
-            if (!json.success) throw new Error(json.error || 'Error al cargar usuarios');
+            if (!json.success) throw new Error(HelpdeskUtils.errorMessage(json, 'Error al cargar usuarios'));
 
             const users = (json.data && (json.data.users ?? json.data)) || [];
             select.innerHTML = '<option value="">Sin asignar (global del departamento)</option>' +
                 users.map(u => {
                     const inactiveAttr = u.is_active === false ? ' data-inactive="true"' : '';
                     const selected = String(currentUserId) === String(u.id) ? ' selected' : '';
-                    return `<option value="${u.id}"${selected}${inactiveAttr}>${escHtml(u.full_name)}</option>`;
+                    return `<option value="${Number(u.id)}"${selected}${inactiveAttr}>${escHtml(u.full_name)}</option>`;
                 }).join('');
 
             if (el.verifAssignedHint) {
@@ -181,19 +181,19 @@
                 { headers: { 'X-Requested-With': 'XMLHttpRequest' } }
             );
             const json = await resp.json();
-            if (!json.success) throw new Error(json.error || 'Error al cargar grupos');
+            if (!json.success) throw new Error(HelpdeskUtils.errorMessage(json, 'Error al cargar grupos'));
 
             const currentGroupId = item.group_id || (item.group && item.group.id) || null;
             const groups = json.data || [];
 
             select.innerHTML = '<option value="">Sin grupo</option>' +
                 groups.map(g =>
-                    `<option value="${g.id}"${currentGroupId == g.id ? ' selected' : ''}>${escHtml(g.name)}</option>`
+                    `<option value="${Number(g.id)}"${currentGroupId == g.id ? ' selected' : ''}>${escHtml(g.name)}</option>`
                 ).join('');
 
             if (el.verifGroupHint) {
                 el.verifGroupHint.textContent = currentGroupId
-                    ? `Grupo actual: ${escHtml(item.group ? item.group.name : String(currentGroupId))}`
+                    ? `Grupo actual: ${item.group ? item.group.name : String(currentGroupId)}`
                     : 'Sin grupo asignado actualmente';
             }
         } catch (err) {
@@ -224,14 +224,14 @@
             if (!def || typeof def !== 'object') return '';
             const val = specs[key];
             const label = def.label || key;
-            const id = `spec-field-${key}`;
+            const id = escAttr(`spec-field-${key}`);
 
             if (def.type === 'boolean') {
                 const checked = (val === true || val === 'true') ? 'checked' : '';
                 return `<div class="col-12 col-md-6 mb-2">
                     <div class="form-check mt-2">
                         <input class="form-check-input spec-field" type="checkbox"
-                               id="${id}" data-spec-key="${key}" data-spec-type="boolean" ${checked}>
+                               id="${id}" data-spec-key="${escAttr(key)}" data-spec-type="boolean" ${checked}>
                         <label class="form-check-label small fw-bold" for="${id}">${escHtml(label)}</label>
                     </div>
                 </div>`;
@@ -244,7 +244,7 @@
                 return `<div class="col-12 col-md-6 mb-2">
                     <label class="small fw-bold" for="${id}">${escHtml(label)}</label>
                     <select class="form-select form-select-sm spec-field"
-                            id="${id}" data-spec-key="${key}" data-spec-type="select">
+                            id="${id}" data-spec-key="${escAttr(key)}" data-spec-type="select">
                         <option value="">— seleccionar —</option>${opts}
                     </select>
                 </div>`;
@@ -255,7 +255,7 @@
             return `<div class="col-12 col-md-6 mb-2">
                 <label class="small fw-bold" for="${id}">${escHtml(label)}</label>
                 <input type="${inputType}" class="form-control form-control-sm spec-field"
-                       id="${id}" data-spec-key="${key}" data-spec-type="${inputType}"
+                       id="${id}" data-spec-key="${escAttr(key)}" data-spec-type="${inputType}"
                        value="${valStr}">
             </div>`;
         }).join('');
@@ -400,7 +400,7 @@
                 }
             );
             const json = await resp.json();
-            if (!json.success) throw new Error(json.error || 'Error al guardar');
+            if (!json.success) throw new Error(HelpdeskUtils.errorMessage(json, 'Error al guardar'));
 
             bsModal(el.modalVerify).hide();
             refreshList();
@@ -433,7 +433,7 @@
 
             el.historyLoading.classList.add('d-none');
 
-            if (!json.success) throw new Error(json.error || 'Error de servidor');
+            if (!json.success) throw new Error(HelpdeskUtils.errorMessage(json, 'Error de servidor'));
 
             const verifs = json.data || [];
             if (verifs.length === 0) {
@@ -469,7 +469,7 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <strong class="small">${escHtml(verifier)}</strong>
-                    <span class="text-muted small ms-2">${dt}</span>
+                    <span class="text-muted small ms-2">${escHtml(dt)}</span>
                 </div>
                 ${hasChanges ? '<span class="badge bg-info text-dark">Con cambios</span>' : ''}
             </div>
@@ -514,7 +514,7 @@
                 body: JSON.stringify({ item_ids: ids, target_department_id: deptId }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Error al transferir');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al transferir'));
 
             bsModal(document.getElementById('modal-verif-bulk-transfer')).hide();
             clearSelection();
@@ -545,7 +545,7 @@
                 body: JSON.stringify({ item_ids: ids }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Error al enviar al limbo');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al enviar al limbo'));
 
             clearSelection();
             const sent = data.sent_ids ? data.sent_ids.length : 0;
@@ -569,7 +569,7 @@
                 body: JSON.stringify({ item_ids: [itemId] }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Error al enviar al limbo');
+            if (!res.ok) throw new Error(HelpdeskUtils.errorMessage(data, 'Error al enviar al limbo'));
             showToast('Equipo enviado al limbo correctamente.', 'success');
             refreshList();
         } catch (err) {

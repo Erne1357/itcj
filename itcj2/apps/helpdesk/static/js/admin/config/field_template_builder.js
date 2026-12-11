@@ -384,13 +384,13 @@
             <div class="col-md-4">
                 <label class="form-label small fw-semibold">Mín. caracteres</label>
                 <input type="number" class="form-control form-control-sm field-input-minlength"
-                       value="${val.minLength != null ? val.minLength : ''}"
+                       value="${val.minLength != null ? escapeHtml(String(val.minLength)) : ''}"
                        min="0" max="10000">
             </div>
             <div class="col-md-4">
                 <label class="form-label small fw-semibold">Máx. caracteres</label>
                 <input type="number" class="form-control form-control-sm field-input-maxlength"
-                       value="${val.maxLength != null ? val.maxLength : ''}"
+                       value="${val.maxLength != null ? escapeHtml(String(val.maxLength)) : ''}"
                        min="0" max="10000">
             </div>
             <div class="col-12">
@@ -743,7 +743,7 @@
                 let msg = 'Error al guardar plantilla';
                 try {
                     const d = await res.json();
-                    msg = d.message || d.error || msg;
+                    msg = HelpdeskUtils.errorMessage(d, msg);
                 } catch (_) {}
                 HelpdeskUtils.showToast(msg, 'error');
                 return;
@@ -816,8 +816,8 @@
             case 'checkbox':
                 inputHTML = `
                     <div class="form-check">
-                        <input type="checkbox" class="form-check-input" id="prev_${field.key}" ${reqAttr} disabled>
-                        <label class="form-check-label" for="prev_${field.key}">
+                        <input type="checkbox" class="form-check-input" id="prev_${escapeHtml(field.key)}" ${reqAttr} disabled>
+                        <label class="form-check-label" for="prev_${escapeHtml(field.key)}">
                             ${escapeHtml(field.label)} ${reqStar}
                         </label>
                     </div>`;
@@ -825,28 +825,28 @@
 
             case 'text':
                 inputHTML = `
-                    <label class="form-label small" for="prev_${field.key}">${escapeHtml(field.label)} ${reqStar}</label>
-                    <input type="text" class="form-control form-control-sm" id="prev_${field.key}"
+                    <label class="form-label small" for="prev_${escapeHtml(field.key)}">${escapeHtml(field.label)} ${reqStar}</label>
+                    <input type="text" class="form-control form-control-sm" id="prev_${escapeHtml(field.key)}"
                            placeholder="(preview)"
-                           ${field.validation && field.validation.minLength ? `minlength="${field.validation.minLength}"` : ''}
-                           ${field.validation && field.validation.maxLength ? `maxlength="${field.validation.maxLength}"` : ''}>
+                           ${field.validation && field.validation.minLength ? `minlength="${escapeHtml(field.validation.minLength)}"` : ''}
+                           ${field.validation && field.validation.maxLength ? `maxlength="${escapeHtml(field.validation.maxLength)}"` : ''}>
                     ${field.validation && field.validation.description ? `<div class="form-text small text-muted">${escapeHtml(field.validation.description)}</div>` : ''}`;
                 break;
 
             case 'textarea':
                 inputHTML = `
-                    <label class="form-label small" for="prev_${field.key}">${escapeHtml(field.label)} ${reqStar}</label>
-                    <textarea class="form-control form-control-sm" id="prev_${field.key}" rows="3"
-                              ${field.validation && field.validation.minLength ? `minlength="${field.validation.minLength}"` : ''}
-                              ${field.validation && field.validation.maxLength ? `maxlength="${field.validation.maxLength}"` : ''}></textarea>
+                    <label class="form-label small" for="prev_${escapeHtml(field.key)}">${escapeHtml(field.label)} ${reqStar}</label>
+                    <textarea class="form-control form-control-sm" id="prev_${escapeHtml(field.key)}" rows="3"
+                              ${field.validation && field.validation.minLength ? `minlength="${escapeHtml(field.validation.minLength)}"` : ''}
+                              ${field.validation && field.validation.maxLength ? `maxlength="${escapeHtml(field.validation.maxLength)}"` : ''}></textarea>
                     ${field.validation && field.validation.description ? `<div class="form-text small text-muted">${escapeHtml(field.validation.description)}</div>` : ''}`;
                 break;
 
             case 'select': {
                 const opts = field.options || [];
                 inputHTML = `
-                    <label class="form-label small" for="prev_${field.key}">${escapeHtml(field.label)} ${reqStar}</label>
-                    <select class="form-select form-select-sm" id="prev_${field.key}" data-field-key="${field.key}">
+                    <label class="form-label small" for="prev_${escapeHtml(field.key)}">${escapeHtml(field.label)} ${reqStar}</label>
+                    <select class="form-select form-select-sm" id="prev_${escapeHtml(field.key)}" data-field-key="${escapeHtml(field.key)}">
                         <option value="">Selecciona una opción...</option>
                         ${opts.map(function (o) {
                             return `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`;
@@ -862,10 +862,10 @@
                     ${opts.map(function (o) {
                         return `
                             <div class="form-check">
-                                <input type="radio" class="form-check-input" name="prev_${field.key}"
-                                       id="prev_${field.key}_${escapeHtml(o.value)}"
-                                       value="${escapeHtml(o.value)}" data-field-key="${field.key}">
-                                <label class="form-check-label small" for="prev_${field.key}_${escapeHtml(o.value)}">
+                                <input type="radio" class="form-check-input" name="prev_${escapeHtml(field.key)}"
+                                       id="prev_${escapeHtml(field.key)}_${escapeHtml(o.value)}"
+                                       value="${escapeHtml(o.value)}" data-field-key="${escapeHtml(field.key)}">
+                                <label class="form-check-label small" for="prev_${escapeHtml(field.key)}_${escapeHtml(o.value)}">
                                     ${escapeHtml(o.label)}
                                 </label>
                             </div>`;
@@ -876,9 +876,9 @@
             case 'file': {
                 const exts = (field.validation && field.validation.allowedExtensions) || [];
                 inputHTML = `
-                    <label class="form-label small" for="prev_${field.key}">${escapeHtml(field.label)} ${reqStar}</label>
-                    <input type="file" class="form-control form-control-sm" id="prev_${field.key}"
-                           accept="${exts.map(function (e) { return '.' + e; }).join(',')}">
+                    <label class="form-label small" for="prev_${escapeHtml(field.key)}">${escapeHtml(field.label)} ${reqStar}</label>
+                    <input type="file" class="form-control form-control-sm" id="prev_${escapeHtml(field.key)}"
+                           accept="${escapeHtml(exts.map(function (e) { return '.' + e; }).join(','))}">
                     ${field.validation && field.validation.description ? `<div class="form-text small text-muted">${escapeHtml(field.validation.description)}</div>` : ''}`;
                 break;
             }

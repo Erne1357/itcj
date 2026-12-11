@@ -6,7 +6,7 @@ import os
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
-from itcj2.dependencies import DbSession, require_perms
+from itcj2.dependencies import DbSession, require_app, require_perms
 
 router = APIRouter(tags=["helpdesk-ticket-comments"])
 logger = logging.getLogger(__name__)
@@ -44,6 +44,23 @@ def get_comments(
         "comments": [c.to_dict() for c in comments],
         "count": len(comments),
     }
+
+
+@router.post("/{ticket_id}/comments/read")
+def mark_ticket_comments_read(
+    ticket_id: int,
+    user: dict = require_app("helpdesk"),
+    db: DbSession = None,
+):
+    """Marca leídos MIS avisos de comentario de este ticket (solo los propios)."""
+    from itcj2.apps.helpdesk.services.comment_inbox_service import CommentInboxService
+    from itcj2.core.api.notifications import _push_counts_to_user
+
+    user_id = int(user["sub"])
+    count = CommentInboxService.mark_read(db, user_id, ticket_id=ticket_id)
+    if count:
+        _push_counts_to_user(db, user_id)
+    return {"success": True, "count": count}
 
 
 @router.post("/{ticket_id}/comments", status_code=201)

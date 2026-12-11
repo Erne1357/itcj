@@ -8,6 +8,7 @@ from datetime import datetime, time, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from itcj2.dependencies import DbSession, require_perms
@@ -425,32 +426,23 @@ def get_technician_stats(
 
     user_id = int(user["sub"])
 
-    assigned_count = db.query(Ticket).filter_by(assigned_to_user_id=user_id, status="ASSIGNED").count()
-    in_progress_count = db.query(Ticket).filter_by(assigned_to_user_id=user_id, status="IN_PROGRESS").count()
-    resolved_count = db.query(Ticket).filter_by(assigned_to_user_id=user_id).filter(
-        Ticket.status.in_(["RESOLVED_SUCCESS", "RESOLVED_FAILED", "CLOSED"])
-    ).count()
-
-    resolved_tickets = db.query(Ticket).filter_by(assigned_to_user_id=user_id).filter(
-        Ticket.resolved_at.isnot(None), Ticket.created_at.isnot(None)
-    ).all()
-
-    avg_hours = 0
-    if resolved_tickets:
-        total_hours = sum((t.resolved_at - t.created_at).total_seconds() / 3600 for t in resolved_tickets)
-        avg_hours = round(total_hours / len(resolved_tickets), 1)
-
-    rated_tickets = db.query(Ticket).filter_by(assigned_to_user_id=user_id).filter(Ticket.rating_attention.isnot(None)).all()
-    satisfaction_percent = 0
-    if rated_tickets:
-        avg_rating = sum(t.rating_attention for t in rated_tickets) / len(rated_tickets)
-        satisfaction_percent = round((avg_rating / 5) * 100, 1)
-
+    resueltos = Ticket.status.in_(["RESOLVED_SUCCESS", "RESOLVED_FAILED", "CLOSED"])
     today_start = datetime.combine(datetime.today(), time.min)
-    resolved_today_count = db.query(Ticket).filter_by(assigned_to_user_id=user_id).filter(
-        Ticket.resolved_at >= today_start,
-        Ticket.status.in_(["RESOLVED_SUCCESS", "RESOLVED_FAILED", "CLOSED"]),
-    ).count()
+
+    # Una sola sentencia de agregados: no se carga el historial del técnico.
+    (assigned_count, in_progress_count, resolved_count, resolved_today_count,
+     avg_seconds, avg_rating) = db.query(
+        func.count().filter(Ticket.status == "ASSIGNED"),
+        func.count().filter(Ticket.status == "IN_PROGRESS"),
+        func.count().filter(resueltos),
+        func.count().filter(Ticket.resolved_at >= today_start, resueltos),
+        func.avg(func.extract("epoch", Ticket.resolved_at - Ticket.created_at)),
+        func.avg(Ticket.rating_attention),
+    ).filter(Ticket.assigned_to_user_id == user_id).one()
+
+    # avg() de Postgres devuelve Decimal/None: float() y 0 sin datos, como antes.
+    avg_hours = round(float(avg_seconds) / 3600, 1) if avg_seconds is not None else 0
+    satisfaction_percent = round((float(avg_rating) / 5) * 100, 1) if avg_rating is not None else 0
 
     return {
         "success": True,

@@ -95,16 +95,14 @@
             });
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
-                const d = err.detail || err;
-                const msg = (typeof d === 'string') ? d : (d.error || d.message || 'Error al asignar equipo');
-                throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+                throw new Error(HelpdeskUtils.errorMessage(err, 'Error al asignar equipo'));
             }
             modalHide('assignModal');
-            showToast('Equipo asignado exitosamente', 'success');
+            HelpdeskUtils.showToast('Equipo asignado exitosamente', 'success');
             refreshList();
         } catch (error) {
             console.error('Error:', error);
-            showToast(`Error al asignar equipo: ${error.message || 'Error desconocido'}`, 'error');
+            HelpdeskUtils.showToast(`Error al asignar equipo: ${error.message || 'Error desconocido'}`, 'error');
         } finally {
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<i class="fas fa-check"></i> Asignar';
@@ -113,7 +111,7 @@
 
     // === ASIGNACIÓN MASIVA (Alpine pasa los ids) ===
     function openBulkAssignModal(ids) {
-        if (!ids || !ids.length) { showToast('Selecciona al menos un equipo', 'error'); return; }
+        if (!ids || !ids.length) { HelpdeskUtils.showToast('Selecciona al menos un equipo', 'error'); return; }
         document.getElementById('bulk-count').textContent = ids.length;
         document.getElementById('bulk-department').value = '';
         document.getElementById('bulk-notes').value = '';
@@ -148,17 +146,15 @@
             });
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
-                const d = err.detail || err;
-                const msg = (typeof d === 'string') ? d : (d.error || d.message || 'Error al asignar equipos');
-                throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+                throw new Error(HelpdeskUtils.errorMessage(err, 'Error al asignar equipos'));
             }
             const result = await response.json();
             modalHide('bulkAssignModal');
-            showToast(result.message || `${result.items?.length || 0} equipo(s) asignado(s) exitosamente`, 'success');
+            HelpdeskUtils.showToast(result.message || `${result.items?.length || 0} equipo(s) asignado(s) exitosamente`, 'success');
             refreshList();
         } catch (error) {
             console.error('Error:', error);
-            showToast(`Error al asignar equipos: ${error.message || 'Error desconocido'}`, 'error');
+            HelpdeskUtils.showToast(`Error al asignar equipos: ${error.message || 'Error desconocido'}`, 'error');
         } finally {
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<i class="fas fa-check"></i> Asignar Todo';

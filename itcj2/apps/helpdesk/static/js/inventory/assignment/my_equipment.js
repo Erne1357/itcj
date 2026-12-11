@@ -69,7 +69,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || `HTTP error! status: ${response.status}`);
+                throw new Error(HelpdeskUtils.errorMessage(errorData, `HTTP error! status: ${response.status}`));
             }
 
             const result = await response.json();
@@ -113,7 +113,7 @@
         const warrantyInfo = getWarrantyInfo(item);
 
         col.innerHTML = `
-            <div class="card equipment-card shadow h-100" onclick="showEquipmentDetail(${item.id})">
+            <div class="card equipment-card shadow h-100" onclick="showEquipmentDetail(${Number(item.id)})">
                 <div class="card-body">
                     <!-- Icono de Categoría -->
                     <div class="text-center equipment-icon">
@@ -181,7 +181,7 @@
 
                     <!-- Botón de Acción -->
                     <div class="text-center mt-3">
-                        <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); showEquipmentDetail(${item.id})">
+                        <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); showEquipmentDetail(${Number(item.id)})">
                             <i class="fas fa-eye"></i> Ver Detalles Completos
                         </button>
                     </div>
@@ -217,7 +217,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || `HTTP error! status: ${response.status}`);
+                throw new Error(HelpdeskUtils.errorMessage(errorData, `HTTP error! status: ${response.status}`));
             }
 
             const result = await response.json();
@@ -398,7 +398,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || `HTTP error! status: ${response.status}`);
+                throw new Error(HelpdeskUtils.errorMessage(errorData, `HTTP error! status: ${response.status}`));
             }
 
             const result = await response.json();
@@ -460,7 +460,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || `HTTP error! status: ${response.status}`);
+                throw new Error(HelpdeskUtils.errorMessage(errorData, `HTTP error! status: ${response.status}`));
             }
 
             const result = await response.json();
@@ -479,7 +479,7 @@
                 const date = new Date(ticket.created_at).toLocaleDateString('es-MX');
 
                 ticketsHtml += `
-                    <a href="/help-desk/user/tickets/${ticket.id}"
+                    <a href="/help-desk/user/tickets/${Number(ticket.id)}"
                        class="list-group-item list-group-item-action"
                        target="_blank">
                         <div class="d-flex w-100 justify-content-between">

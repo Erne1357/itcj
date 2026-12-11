@@ -24,7 +24,8 @@
         assigned: '#hd-tab-queue',
         inProgress: '#hd-tab-working',
         team: '#hd-tab-team',
-        resolved: '#hd-tab-history'
+        resolved: '#hd-tab-history',
+        comments: '#hd-tab-comments'
     };
 
     // ==================== INIT / DESTROY ====================
@@ -43,6 +44,7 @@
             socket.off('ticket_status_changed');
             socket.off('ticket_created');
             socket.off('ticket_self_assigned');
+            socket.off('ticket_comment_added');
         }
         // Salir de tech:{uid} y team:{area} — sin esto el room se queda unido tras
         // morfear a otra página (p.ej. admin/assign-tickets) y ese evento llega
@@ -83,7 +85,73 @@
 
         updateDashboardStats();
         setupModals();
+        setupCommentsUI();
         setupWebSocketListeners();
+        // El HTML cacheado por el historial trae comentarios/chips ya leídos como sin leer.
+        if (window.__hdRestored) ['comments', 'assigned', 'inProgress', 'resolved'].forEach(refreshTab);
+    }
+
+    // ==================== COMENTARIOS SIN LEER ====================
+    // Pestaña de la lista que contiene la tarjeta del ticket (null si no está visible).
+    function _tabOfTicket(ticketId) {
+        var card = document.querySelector('.hd-ticket-card[data-ticket-id="' + String(ticketId).replace(/"/g, '') + '"]');
+        var box = card && card.closest('.hd-results');
+        if (!box) return null;
+        return Object.keys(TAB_TARGET).find(function (k) { return TAB_TARGET[k] === '#' + box.id; }) || null;
+    }
+
+    async function _markRead(btn) {
+        var id = btn.dataset.markRead;
+        var tab = _tabOfTicket(id);
+        btn.disabled = true;
+        try {
+            await HelpdeskUtils.api.markCommentsRead(id);
+            refreshTab('comments');
+            if (tab) refreshTab(tab);
+        } catch (error) {
+            console.error('Error marking comments read:', error);
+            HelpdeskUtils.showToast('No se pudo marcar como leído: ' + (error.message || 'Error desconocido'), 'error');
+            btn.disabled = false;
+        }
+    }
+
+    async function _markAllRead(btn) {
+        btn.disabled = true;
+        try {
+            await HelpdeskUtils.api.markAllCommentsRead();
+            ['comments', 'assigned', 'inProgress', 'resolved'].forEach(refreshTab);
+        } catch (error) {
+            console.error('Error marking all comments read:', error);
+            HelpdeskUtils.showToast('No se pudo marcar todo como leído: ' + (error.message || 'Error desconocido'), 'error');
+        }
+        btn.disabled = false;
+    }
+
+    function setupCommentsUI() {
+        var kpi = document.getElementById('commentsKpi');
+        if (kpi && !kpi._hdBound) {
+            kpi._hdBound = true; // expando: el snapshot de htmx conserva atributos, no listeners
+            kpi.addEventListener('click', function () {
+                var tabBtn = document.getElementById('comments-tab');
+                if (!tabBtn) return;
+                bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+                var bar = tabBtn.closest('.nav') || tabBtn;
+                bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+        var all = document.getElementById('btnMarkAllCommentsRead');
+        if (all && !all._hdBound) {
+            all._hdBound = true; // expando: el snapshot de htmx conserva atributos, no listeners
+            all.addEventListener('click', function () { _markAllRead(all); });
+        }
+        var pane = document.getElementById('hd-tab-comments');
+        if (pane && !pane._hdBound) {
+            pane._hdBound = true; // expando: el snapshot de htmx conserva atributos, no listeners
+            pane.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-mark-read]');
+                if (btn && pane.contains(btn)) _markRead(btn);
+            });
+        }
     }
 
     // ==================== LISTAS (server-side; refresh por HTMX) ====================
@@ -101,11 +169,10 @@
     }
 
     function refreshAll() {
-        ['assigned', 'inProgress', 'team', 'resolved'].forEach(refreshTab);
+        ['assigned', 'inProgress', 'team', 'resolved', 'comments'].forEach(refreshTab);
     }
 
     async function refreshDashboard() {
-        HelpdeskUtils.showToast('Actualizando dashboard...', 'info');
         refreshAll();
         await updateDashboardStats();
         HelpdeskUtils.showToast('Dashboard actualizado', 'success');
@@ -128,13 +195,12 @@
 
     // ==================== DASHBOARD STATS ====================
     async function updateDashboardStats() {
-        var myTicketsCount = document.getElementById('myTicketsCount');
-        if (!myTicketsCount) return;
+        var a = document.getElementById('assignedCount');
+        if (!a) return;
         try {
             var response = await HelpdeskUtils.api.getTechnicianStats();
             var stats = response.data;
-            myTicketsCount.textContent = (stats.assigned_count + stats.in_progress_count);
-            var a = document.getElementById('assignedCount'); if (a) a.textContent = stats.assigned_count;
+            a.textContent = stats.assigned_count;
             var ip = document.getElementById('inProgressCount'); if (ip) ip.textContent = stats.in_progress_count;
             var rt = document.getElementById('resolvedTodayCount'); if (rt) rt.textContent = stats.resolved_today_count || 0;
         } catch (error) {
@@ -162,7 +228,7 @@
         if (!ticketToStart.id) return;
         var infoEl = document.getElementById('startWorkTicketInfo');
         if (infoEl) {
-            infoEl.innerHTML = '<h6 class="mb-2">' + ticketToStart.ticket_number + ': ' + ticketToStart.title + '</h6><div class="d-flex gap-2">' + HelpdeskUtils.getPriorityBadge(ticketToStart.priority) + HelpdeskUtils.getAreaBadge(ticketToStart.area) + '</div>';
+            infoEl.innerHTML = '<h6 class="mb-2">' + HelpdeskUtils.escapeHtml(ticketToStart.ticket_number) + ': ' + HelpdeskUtils.escapeHtml(ticketToStart.title) + '</h6><div class="d-flex gap-2">' + HelpdeskUtils.getPriorityBadge(ticketToStart.priority) + HelpdeskUtils.getAreaBadge(ticketToStart.area) + '</div>';
         }
         var b = document.getElementById('btnConfirmStart');
         if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-play me-2"></i>Sí, Iniciar'; }
@@ -196,7 +262,7 @@
 
         var resolveTicketInfo = document.getElementById('resolveTicketInfo');
         if (resolveTicketInfo) {
-            resolveTicketInfo.innerHTML = '<h6 class="mb-2">' + ticketToResolve.ticket_number + ': ' + ticketToResolve.title + '</h6><div class="d-flex gap-2 mb-2">' + HelpdeskUtils.getStatusBadge(ticketToResolve.status) + HelpdeskUtils.getPriorityBadge(ticketToResolve.priority) + '</div><p class="mb-0 small text-muted">' + truncateText(ticketToResolve.description, 200) + '</p>';
+            resolveTicketInfo.innerHTML = '<h6 class="mb-2">' + HelpdeskUtils.escapeHtml(ticketToResolve.ticket_number) + ': ' + HelpdeskUtils.escapeHtml(ticketToResolve.title) + '</h6><div class="d-flex gap-2 mb-2">' + HelpdeskUtils.getStatusBadge(ticketToResolve.status) + HelpdeskUtils.getPriorityBadge(ticketToResolve.priority) + '</div><p class="mb-0 small text-muted">' + HelpdeskUtils.escapeHtml(truncateText(ticketToResolve.description, 200)) + '</p>';
         }
 
         var refTitle = document.getElementById('resolveRefTitle');
@@ -279,7 +345,7 @@
             }
             container.innerHTML = technicians.map(function (tech) {
                 var isAssigned = ticket.assigned_to && tech.id === ticket.assigned_to.id;
-                return '<div class="form-check mb-2"><input class="form-check-input collaborator-check" type="checkbox" value="' + tech.id + '" id="collab_' + tech.id + '"' + (isAssigned ? ' checked disabled' : '') + '><label class="form-check-label d-flex justify-content-between align-items-center w-100" for="collab_' + tech.id + '"><span>' + tech.name + (isAssigned ? '<span class="badge bg-primary ms-2">Asignado</span>' : '') + '</span><small class="text-muted">' + tech.active_tickets + ' activos</small></label></div>';
+                return '<div class="form-check mb-2"><input class="form-check-input collaborator-check" type="checkbox" value="' + Number(tech.id) + '" id="collab_' + Number(tech.id) + '"' + (isAssigned ? ' checked disabled' : '') + '><label class="form-check-label d-flex justify-content-between align-items-center w-100" for="collab_' + Number(tech.id) + '"><span>' + HelpdeskUtils.escapeHtml(tech.name) + (isAssigned ? '<span class="badge bg-primary ms-2">Asignado</span>' : '') + '</span><small class="text-muted">' + Number(tech.active_tickets) + ' activos</small></label></div>';
             }).join('');
         } catch (error) {
             console.error('Error loading technicians:', error);
@@ -377,7 +443,7 @@
         if (!ticketToSelfAssign.id) return;
         var infoEl = document.getElementById('selfAssignTicketInfo');
         if (infoEl) {
-            infoEl.innerHTML = '<h6 class="mb-2">' + ticketToSelfAssign.ticket_number + ': ' + ticketToSelfAssign.title + '</h6><div class="d-flex gap-2">' + HelpdeskUtils.getPriorityBadge(ticketToSelfAssign.priority) + HelpdeskUtils.getAreaBadge(ticketToSelfAssign.area) + '</div>';
+            infoEl.innerHTML = '<h6 class="mb-2">' + HelpdeskUtils.escapeHtml(ticketToSelfAssign.ticket_number) + ': ' + HelpdeskUtils.escapeHtml(ticketToSelfAssign.title) + '</h6><div class="d-flex gap-2">' + HelpdeskUtils.getPriorityBadge(ticketToSelfAssign.priority) + HelpdeskUtils.getAreaBadge(ticketToSelfAssign.area) + '</div>';
         }
         var b = document.getElementById('btnConfirmSelfAssign');
         if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-hand-paper me-2"></i>Sí, Tomar Ticket'; }
@@ -421,13 +487,8 @@
         var socket = window.__helpdeskSocket;
         if (!socket) return;
 
-        try {
-            var userResponse = await fetch('/api/core/v2/user/me');
-            var user = await userResponse.json();
-            var userRoles = (user.data && user.data.roles && user.data.roles.helpdesk) || [];
-            if (userRoles.includes('tech_desarrollo')) techArea = 'desarrollo';
-            else if (userRoles.includes('tech_soporte')) techArea = 'soporte';
-        } catch (e) { console.warn('[Dashboard] No se pudo obtener área del técnico:', e); }
+        var mainEl = document.querySelector('main[data-hd-page]');
+        techArea = (mainEl && mainEl.dataset.techArea) || null;
 
         window.__hdJoinTech?.();
         if (techArea) window.__hdJoinTeam?.(techArea);
@@ -441,6 +502,15 @@
         socket.off('ticket_status_changed');
         socket.off('ticket_created');
         socket.off('ticket_self_assigned');
+        socket.off('ticket_comment_added');
+
+        var dComment = debounce(function (data) {
+            refreshTab('comments');
+            var tab = data && data.ticket_id ? _tabOfTicket(data.ticket_id) : null;
+            if (tab) refreshTab(tab);
+            showRealtimeToast('Nuevo comentario en ' + ((data && data.ticket_number) || 'un ticket'));
+        }, 250);
+        socket.on('ticket_comment_added', function (data) { if (window.__hdIsOwnEvent?.(data)) return; dComment(data); });
 
         socket.on('ticket_assigned', function (data) { if (window.__hdIsOwnEvent?.(data)) return; dRefreshAssigned(); });
         socket.on('ticket_reassigned', function (data) { if (window.__hdIsOwnEvent?.(data)) return; dRefreshAll(); showRealtimeToast('Ticket reasignado'); });
@@ -515,15 +585,16 @@
         }
         container.innerHTML = attachments.map(function (att) {
             var isImage = att.mime_type && att.mime_type.startsWith('image/');
-            var downloadUrl = '/api/help-desk/v2/attachments/' + att.id + '/download';
+            var downloadUrl = '/api/help-desk/v2/attachments/' + Number(att.id) + '/download';
+            var safeName = HelpdeskUtils.escapeHtml(att.original_filename);
             var icon = isImage ? 'fas fa-image text-info' : getFileIcon(att.original_filename);
             return '<div class="d-flex align-items-center justify-content-between border rounded p-2 mb-2">' +
                 '<div class="d-flex align-items-center gap-2 flex-grow-1 min-width-0">' +
-                (isImage ? '<img src="' + downloadUrl + '" class="rounded" style="width:40px;height:40px;object-fit:cover;cursor:pointer;" onclick="viewAttachmentImage(\'' + downloadUrl + '\', \'' + att.original_filename + '\')">' : '<i class="' + icon + ' fa-lg"></i>') +
-                '<div class="min-width-0"><div class="text-truncate fw-semibold" style="max-width:300px;" title="' + att.original_filename + '">' + att.original_filename + '</div><small class="text-muted">' + formatFileSize(att.file_size) + ' - ' + HelpdeskUtils.formatTimeAgo(att.uploaded_at) + '</small></div>' +
+                (isImage ? '<img src="' + downloadUrl + '" class="rounded" style="width:40px;height:40px;object-fit:cover;cursor:pointer;" onclick="viewAttachmentImage(\'' + downloadUrl + '\', ' + HelpdeskUtils.escapeHtml(JSON.stringify(att.original_filename || '')) + ')">' : '<i class="' + icon + ' fa-lg"></i>') +
+                '<div class="min-width-0"><div class="text-truncate fw-semibold" style="max-width:300px;" title="' + safeName + '">' + safeName + '</div><small class="text-muted">' + formatFileSize(att.file_size) + ' - ' + HelpdeskUtils.formatTimeAgo(att.uploaded_at) + '</small></div>' +
                 '</div><div class="d-flex gap-1 flex-shrink-0">' +
-                '<a href="' + downloadUrl + '" class="btn btn-sm btn-outline-primary" download="' + att.original_filename + '" title="Descargar"><i class="fas fa-download"></i></a>' +
-                '<button class="btn btn-sm btn-outline-danger" onclick="deleteResolutionFile(' + att.id + ')" title="Eliminar"><i class="fas fa-trash"></i></button>' +
+                '<a href="' + downloadUrl + '" class="btn btn-sm btn-outline-primary" download="' + safeName + '" title="Descargar"><i class="fas fa-download"></i></a>' +
+                '<button class="btn btn-sm btn-outline-danger" onclick="deleteResolutionFile(' + Number(att.id) + ')" title="Eliminar"><i class="fas fa-trash"></i></button>' +
                 '</div></div>';
         }).join('');
     }
@@ -572,7 +643,7 @@
         var imgEl = document.getElementById('attachmentImageModalImg');
         var titleEl = document.getElementById('attachmentImageTitle');
         if (imgEl) imgEl.src = url;
-        if (titleEl) titleEl.innerHTML = '<i class="fas fa-image me-2"></i>' + (title || 'Imagen');
+        if (titleEl) titleEl.innerHTML = '<i class="fas fa-image me-2"></i>' + HelpdeskUtils.escapeHtml(title || 'Imagen');
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
 

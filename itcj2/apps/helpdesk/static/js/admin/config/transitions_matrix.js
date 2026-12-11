@@ -242,14 +242,14 @@
         const toInactive   = !toStatus.is_active;
 
         if (isDiagonal) {
-            return `<td class="matrix-cell matrix-cell--diagonal" data-from="${fromStatus.id}" data-to="${toStatus.id}">
+            return `<td class="matrix-cell matrix-cell--diagonal" data-from="${Number(fromStatus.id)}" data-to="${Number(toStatus.id)}">
                         <span class="matrix-cell-diagonal">—</span>
                     </td>`;
         }
 
         if (fromInactive || toInactive) {
             return `<td class="matrix-cell matrix-cell--disabled"
-                        data-from="${fromStatus.id}" data-to="${toStatus.id}"
+                        data-from="${Number(fromStatus.id)}" data-to="${Number(toStatus.id)}"
                         title="Estado inactivo — no se puede crear esta transición">
                         <span class="matrix-cell-disabled">×</span>
                     </td>`;
@@ -259,7 +259,7 @@
 
         if (!t) {
             return `<td class="matrix-cell matrix-cell--inactive"
-                        data-from="${fromStatus.id}" data-to="${toStatus.id}"
+                        data-from="${Number(fromStatus.id)}" data-to="${Number(toStatus.id)}"
                         title="Sin transición — click para activar">
                     </td>`;
         }
@@ -269,15 +269,15 @@
 
         if (t.is_active) {
             return `<td class="matrix-cell matrix-cell--active"
-                        data-from="${fromStatus.id}" data-to="${toStatus.id}"
-                        data-tid="${t.id}"
+                        data-from="${Number(fromStatus.id)}" data-to="${Number(toStatus.id)}"
+                        data-tid="${Number(t.id)}"
                         title="Transición activa — click para editar">
                         <i class="fas fa-check matrix-cell-check"></i>${reqIcon}
                     </td>`;
         } else {
             return `<td class="matrix-cell matrix-cell--soft-deleted"
-                        data-from="${fromStatus.id}" data-to="${toStatus.id}"
-                        data-tid="${t.id}"
+                        data-from="${Number(fromStatus.id)}" data-to="${Number(toStatus.id)}"
+                        data-tid="${Number(t.id)}"
                         title="Transición desactivada — click para reactivar">
                         <span class="matrix-cell-dot"></span>
                     </td>`;

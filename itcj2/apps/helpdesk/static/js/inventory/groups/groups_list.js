@@ -38,7 +38,7 @@
             });
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
-                throw new Error((err.detail && err.detail.error) || err.error || err.message || 'Error al cargar categorías');
+                throw new Error(HelpdeskUtils.errorMessage(err, 'Error al cargar categorías'));
             }
             const result = await response.json();
             allCategories = result.data || [];
@@ -64,7 +64,7 @@
             });
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
-                throw new Error((err.detail && err.detail.error) || err.error || err.message || 'Error al cargar grupo');
+                throw new Error(HelpdeskUtils.errorMessage(err, 'Error al cargar grupo'));
             }
 
             const result = await response.json();
@@ -119,14 +119,14 @@
                     <input
                         type="number"
                         class="form-control form-control-sm"
-                        name="capacity_${category.id}"
+                        name="capacity_${Number(category.id)}"
                         placeholder="Capacidad máxima"
                         min="0"
                         value="${escapeHtml(String(maxCapacity))}"
                     >
                 </div>
                 <div class="col-md-2">
-                    ${existing ? `<small class="text-muted">Actual: ${existing.current_count}</small>` : ''}
+                    ${existing ? `<small class="text-muted">Actual: ${Number(existing.current_count)}</small>` : ''}
                 </div>
             </div>
         `;
@@ -167,7 +167,7 @@
                 });
                 if (!resBasic.ok) {
                     const err = await resBasic.json().catch(() => ({}));
-                    throw new Error((err.detail && err.detail.error) || err.error || err.message || 'Error al actualizar grupo');
+                    throw new Error(HelpdeskUtils.errorMessage(err, 'Error al actualizar grupo'));
                 }
 
                 const resCap = await fetch(`/api/help-desk/v2/inventory/groups/${groupId}/capacities`, {
@@ -177,7 +177,7 @@
                 });
                 if (!resCap.ok) {
                     const err = await resCap.json().catch(() => ({}));
-                    throw new Error((err.detail && err.detail.error) || err.error || err.message || 'Error al actualizar capacidades');
+                    throw new Error(HelpdeskUtils.errorMessage(err, 'Error al actualizar capacidades'));
                 }
             } else {
                 const response = await fetch('/api/help-desk/v2/inventory/groups', {
@@ -187,7 +187,7 @@
                 });
                 if (!response.ok) {
                     const err = await response.json().catch(() => ({}));
-                    throw new Error((err.detail && err.detail.error) || err.error || err.message || 'Error al crear grupo');
+                    throw new Error(HelpdeskUtils.errorMessage(err, 'Error al crear grupo'));
                 }
             }
 
@@ -278,8 +278,8 @@
     }
 
     // ==================== HELPERS UI ====================
-    function showSuccess(message) { showToast(message, 'success'); }
-    function showError(message) { showToast(message, 'error'); }
+    function showSuccess(message) { HelpdeskUtils.showToast(message, 'success'); }
+    function showError(message) { HelpdeskUtils.showToast(message, 'error'); }
 
     // ==================== HTMX PAGE LIFECYCLE ====================
     window.HelpdeskPage.page('inventory_groups_groups_list', {

@@ -340,7 +340,9 @@ def test_un_tecnico_no_pide_la_secretaria_ni_los_departamentos(db_session):
 
 
 def test_la_pagina_completa_no_crece_con_los_tickets(client, patched_session_local):
-    """De punta a punta: la página hace UNA lectura de `helpdesk_ticket` y el
+    """De punta a punta: la página hace DOS lecturas de `helpdesk_ticket` (las
+    listas, una; y la bandeja de comentarios sin leer, una más: su primer
+    agregado también une `helpdesk_ticket`, y sin avisos no hace más) y el
     total de sentencias no depende de cuántos tickets haya."""
     db = patched_session_local
     m = _mundo(db)
@@ -362,7 +364,7 @@ def test_la_pagina_completa_no_crece_con_los_tickets(client, patched_session_loc
     muchas = _pedir()
 
     assert len(muchas) == len(pocas), f"{len(pocas)} sentencias con 2 tickets, {len(muchas)} con 5"
-    assert _lecturas(muchas, "helpdesk_ticket") == 1, [s[:120] for s in muchas]
+    assert _lecturas(muchas, "helpdesk_ticket") == 2, [s[:120] for s in muchas]
     assert _lecturas(muchas, "helpdesk_ticket_collaborator") == 0
     assert _lecturas(muchas, "helpdesk_ticket_inventory_items") == 0
     assert not [s for s in muchas if s.startswith("SELECT count(")]

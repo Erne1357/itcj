@@ -152,7 +152,7 @@
     function renderTableRow(cat) {
         const icon = cat.icon || 'fas fa-box';
         return `
-            <tr data-id="${cat.id}" class="${cat.is_active ? '' : 'table-secondary text-muted'}">
+            <tr data-id="${Number(cat.id)}" class="${cat.is_active ? '' : 'table-secondary text-muted'}">
                 <td class="text-center">
                     <i class="${escapeHtml(icon)} fa-lg"></i>
                 </td>
@@ -170,17 +170,17 @@
                 <td class="text-center">
                     <div class="form-check form-switch d-inline-block mb-0">
                         <input class="form-check-input inv-cat-toggle" type="checkbox" role="switch"
-                               data-id="${cat.id}" ${cat.is_active ? 'checked' : ''}
+                               data-id="${Number(cat.id)}" ${cat.is_active ? 'checked' : ''}
                                title="${cat.is_active ? 'Desactivar' : 'Activar'}">
                     </div>
                 </td>
                 <td class="text-end">
                     <button class="btn btn-sm btn-outline-secondary inv-cat-btn-edit me-1"
-                            data-id="${cat.id}" title="Editar">
+                            data-id="${Number(cat.id)}" title="Editar">
                         <i class="fas fa-pencil-alt"></i>
                     </button>
                     <button class="btn btn-sm btn-outline-danger inv-cat-btn-delete"
-                            data-id="${cat.id}" data-name="${escapeHtml(cat.name)}" title="Desactivar">
+                            data-id="${Number(cat.id)}" data-name="${escapeHtml(cat.name)}" title="Desactivar">
                         <i class="fas fa-trash"></i>
                     </button>
                 </td>
@@ -247,7 +247,7 @@
         const cat = categories.find(function (c) { return c.id === id; });
         if (cat && cat.items_count > 0) {
             HelpdeskUtils.showToast(
-                'No se puede desactivar "' + escapeHtml(name) + '" — tiene ' + cat.items_count + ' equipo(s) activo(s).',
+                'No se puede desactivar "' + name + '" — tiene ' + cat.items_count + ' equipo(s) activo(s).',
                 'warning'
             );
             return;

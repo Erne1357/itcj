@@ -300,7 +300,7 @@
             if (wrapper) wrapper.classList.remove('d-none');
             if (selector) {
                 selector.innerHTML = allDepartments
-                    .map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+                    .map(d => `<option value="${Number(d.id)}">${escapeHtml(d.name)}</option>`).join('');
 
                 const initialId = userScope.user_dept ? userScope.user_dept.id : (allDepartments[0]?.id || '');
                 selector.value = String(initialId);
@@ -329,7 +329,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || errorData.message || 'No tienes un departamento asignado y no tienes permiso para asignar entre departamentos.');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'No tienes un departamento asignado y no tienes permiso para asignar entre departamentos.'));
             }
 
             const result = await response.json();
@@ -379,7 +379,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || 'Error al cargar usuarios');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error al cargar usuarios'));
             }
 
             const result = await response.json();
@@ -402,7 +402,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || 'Error al cargar equipos');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error al cargar equipos'));
             }
 
             const result = await response.json();
@@ -444,7 +444,7 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || errorData.message || 'Error al cargar categorías');
+                throw new Error(HelpdeskUtils.errorMessage(errorData, 'Error al cargar categorías'));
             }
 
             const result = await response.json();
@@ -509,7 +509,7 @@
 
             return `
                 <div class="user-card ${isSelected ? 'selected' : ''} p-3 mb-2"
-                     onclick="selectUser(${user.id})">
+                     onclick="selectUser(${Number(user.id)})">
                     <div class="d-flex align-items-center">
                         <div class="me-3">
                             <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center hd-user-avatar">
@@ -638,7 +638,7 @@
             const location = [group.building, group.floor ? `Piso ${group.floor}` : ''].filter(Boolean).join(' - ');
 
             return `
-                <div class="equipment-item group-item" onclick="openGroupModal(${group.id})">
+                <div class="equipment-item group-item" onclick="openGroupModal(${Number(group.id)})">
                     <div class="d-flex align-items-center">
                         <div class="me-3">
                             <i class="fas ${icon} fa-2x text-info"></i>
@@ -664,7 +664,7 @@
                             ` : ''}
                         </div>
                         <div>
-                            <button class="btn btn-sm btn-info" onclick="event.stopPropagation(); openGroupModal(${group.id});">
+                            <button class="btn btn-sm btn-info" onclick="event.stopPropagation(); openGroupModal(${Number(group.id)});">
                                 <i class="fas fa-hand-pointer"></i> Ver Equipos
                             </button>
                         </div>
@@ -710,16 +710,16 @@
                     <div>
                         ${isAssigned ? `
                             <button class="btn btn-sm btn-warning quick-assign-btn"
-                                    onclick="openUnassignModal(${item.id}); event.stopPropagation();">
+                                    onclick="openUnassignModal(${Number(item.id)}); event.stopPropagation();">
                                 <i class="fas fa-times"></i> Liberar
                             </button>
                         ` : `
                             <button class="btn btn-sm btn-success quick-assign-btn"
-                                    onclick="openAssignModal(${item.id}); event.stopPropagation();">
+                                    onclick="openAssignModal(${Number(item.id)}); event.stopPropagation();">
                                 <i class="fas fa-plus"></i> Asignar
                             </button>
                         `}
-                        <a href="/help-desk/inventory/items/${item.id}"
+                        <a href="/help-desk/inventory/items/${Number(item.id)}"
                            class="btn btn-sm btn-outline-secondary quick-assign-btn ms-1"
                            target="_blank"
                            onclick="event.stopPropagation();">
@@ -816,7 +816,7 @@
             const icon = escapeHtml(item.category?.icon || 'fas fa-laptop');
 
             return `
-                <div class="equipment-item selectable-item" onclick="quickAssignFromGroup(${item.id})">
+                <div class="equipment-item selectable-item" onclick="quickAssignFromGroup(${Number(item.id)})">
                     <div class="d-flex align-items-center">
                         <div class="me-3">
                             <i class="${icon} fa-2x text-primary"></i>
@@ -835,7 +835,7 @@
                             ` : ''}
                         </div>
                         <div>
-                            <button class="btn btn-sm btn-success" onclick="event.stopPropagation(); quickAssignFromGroup(${item.id});">
+                            <button class="btn btn-sm btn-success" onclick="event.stopPropagation(); quickAssignFromGroup(${Number(item.id)});">
                                 <i class="fas fa-plus"></i> Asignar
                             </button>
                         </div>
@@ -920,7 +920,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || error.message || 'Error al asignar equipo');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al asignar equipo'));
             }
 
             hideModal('assignModal');
@@ -970,7 +970,7 @@
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || 'Error al liberar equipo');
+                throw new Error(HelpdeskUtils.errorMessage(error, 'Error al liberar equipo'));
             }
 
             hideModal('unassignModal');
@@ -1042,11 +1042,11 @@
     }
 
     function showSuccess(message) {
-        showToast(message, 'success');
+        HelpdeskUtils.showToast(message, 'success');
     }
 
     function showError(message) {
-        showToast(message, 'error');
+        HelpdeskUtils.showToast(message, 'error');
     }
 
     // ==================== REGISTRO ====================

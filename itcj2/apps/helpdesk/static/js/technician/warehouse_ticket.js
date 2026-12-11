@@ -6,6 +6,7 @@ const TicketWarehouse = (function () {
     const API_W = '/api/warehouse/v2';
     let _materials = [];
     let _debounceTimer = null;
+    const esc = HelpdeskUtils.escapeHtml;
 
     function searchProducts(query) {
         clearTimeout(_debounceTimer);
@@ -19,9 +20,9 @@ const TicketWarehouse = (function () {
                 if (!products.length) { sugg.style.display = 'none'; return; }
                 sugg.innerHTML = products.map(p =>
                     `<a href="#" class="list-group-item list-group-item-action py-2"
-                       onclick="TicketWarehouse.selectProduct(${p.id}, '${(p.code||'').replace(/'/g,"\\'")}', '${p.name.replace(/'/g,"\\'")}', '${(p.unit_of_measure||'').replace(/'/g,"\\'")}', ${p.total_stock||0}); return false;">
-                        <strong>${p.code || ''}</strong> — ${p.name}
-                        <span class="badge bg-success float-end">${p.total_stock} ${p.unit_of_measure}</span>
+                       onclick="TicketWarehouse.selectProduct(${Number(p.id)}, ${esc(JSON.stringify(p.code || ''))}, ${esc(JSON.stringify(p.name || ''))}, ${esc(JSON.stringify(p.unit_of_measure || ''))}, ${Number(p.total_stock) || 0}); return false;">
+                        <strong>${esc(p.code)}</strong> — ${esc(p.name)}
+                        <span class="badge bg-success float-end">${esc(p.total_stock)} ${esc(p.unit_of_measure)}</span>
                     </a>`
                 ).join('');
                 sugg.style.display = 'block';
@@ -49,14 +50,14 @@ const TicketWarehouse = (function () {
         list.innerHTML = _materials.map((m, i) => `
             <div class="d-flex align-items-center gap-2 mb-2 p-2 border rounded">
                 <div class="flex-grow-1">
-                    <strong>${m.code || ''}</strong> ${m.product_name}
-                    <small class="text-muted d-block">Disponible: ${m.available} ${m.unit_of_measure}</small>
+                    <strong>${esc(m.code)}</strong> ${esc(m.product_name)}
+                    <small class="text-muted d-block">Disponible: ${esc(m.available)} ${esc(m.unit_of_measure)}</small>
                 </div>
                 <input type="number" class="form-control form-control-sm" style="width:80px;"
-                    value="${m.quantity}" min="0.01" step="0.01"
+                    value="${esc(m.quantity)}" min="0.01" step="0.01"
                     onchange="TicketWarehouse.updateQty(${i}, this.value)">
-                <span class="text-muted small">${m.unit_of_measure}</span>
-                <button class="btn btn-sm btn-outline-danger py-0" onclick="TicketWarehouse.removeMaterial(${m.product_id})">
+                <span class="text-muted small">${esc(m.unit_of_measure)}</span>
+                <button class="btn btn-sm btn-outline-danger py-0" onclick="TicketWarehouse.removeMaterial(${Number(m.product_id)})">
                     <i class="fas fa-times"></i>
                 </button>
             </div>`).join('');
@@ -88,7 +89,7 @@ const TicketWarehouse = (function () {
                 });
                 if (!res.ok) {
                     const err = await res.json();
-                    const msg = err.detail?.message || err.detail || 'Error';
+                    const msg = HelpdeskUtils.errorMessage(err, 'Error');
                     HelpdeskUtils.showToast(`Advertencia almacén: ${m.product_name} - ${msg}`, 'warning');
                 }
             } catch (e) { console.error('Error consumiendo material:', e); }

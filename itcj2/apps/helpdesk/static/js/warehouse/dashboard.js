@@ -41,11 +41,11 @@
 
         const rows = products.map(p => `
             <tr>
-                <td><span class="badge bg-secondary">${p.code || '-'}</span></td>
-                <td>${p.name}</td>
-                <td><span class="text-danger fw-bold">${p.total_stock}</span> ${p.unit_of_measure || ''}</td>
-                <td>${p.restock_point}</td>
-                <td><span class="badge bg-warning text-dark">${p.department_code || '-'}</span></td>
+                <td><span class="badge bg-secondary">${HelpdeskUtils.escapeHtml(p.code) || '-'}</span></td>
+                <td>${HelpdeskUtils.escapeHtml(p.name)}</td>
+                <td><span class="text-danger fw-bold">${HelpdeskUtils.escapeHtml(p.total_stock)}</span> ${HelpdeskUtils.escapeHtml(p.unit_of_measure)}</td>
+                <td>${HelpdeskUtils.escapeHtml(p.restock_point)}</td>
+                <td><span class="badge bg-warning text-dark">${HelpdeskUtils.escapeHtml(p.department_code) || '-'}</span></td>
             </tr>`).join('');
 
         container.innerHTML = `

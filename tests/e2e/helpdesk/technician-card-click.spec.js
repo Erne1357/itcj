@@ -1,14 +1,11 @@
 // @ts-check
-// Dashboard de técnico: la tarjeta completa (macro ticket_card) ahora es un
-// <a href> boosteado al detalle del ticket (antes href=None → <div> + botón
-// redundante "Ver Detalle" superpuesto sobre un cursor:pointer que mentía).
+// Dashboard de técnico: la tarjeta (macro ticket_card) es un <div> cuyo título
+// es un <a class="stretched-link"> boosteado al detalle del ticket que cubre toda
+// la tarjeta.
 //
-// El slot de acciones (Iniciar/Resolver/Tomar) vive DENTRO de ese <a>. Su
-// wrapper hace stopPropagation() + preventDefault(): stopPropagation() por sí
-// solo NO cancela la navegación del <a> ancestro (el navegador decide la
-// acción por defecto según el árbol DOM, no según hasta dónde llegó la
-// propagación del evento JS) — sin preventDefault() un click en "Iniciar"
-// abriría su modal Y ADEMÁS navegaría al detalle. Este spec protege eso.
+// El slot de acciones (Iniciar/Resolver/Tomar) NO está dentro del enlace: queda
+// por encima de su overlay (z-index), así que un click en "Iniciar" abre su modal
+// sin navegar al detalle. Este spec protege eso.
 const { test, expect } = require('@playwright/test');
 const { gotoHelpdeskAs } = require('./_helpers');
 
@@ -33,7 +30,7 @@ async function activateTab(page, tabBtnId, containerId) {
 }
 
 test.describe('technician dashboard — tarjeta completa clickeable al detalle', () => {
-  test('a.hd-ticket-card boosteado con href al detalle; click en el cuerpo navega sin recarga completa', async ({ page }) => {
+  test('.hd-ticket-card con enlace extendido boosteado al detalle; click en el cuerpo navega sin recarga completa', async ({ page }) => {
     await gotoHelpdeskAs(page, TECH_USER_ID, PAGE);
 
     let card = null;
@@ -45,9 +42,10 @@ test.describe('technician dashboard — tarjeta completa clickeable al detalle',
     test.skip(!card, 'No hay tickets en ninguna pestaña del dashboard de técnico');
 
     const tagName = await card.evaluate((el) => el.tagName.toLowerCase());
-    expect(tagName).toBe('a');
-    expect(await card.getAttribute('hx-boost')).toBe('true');
-    const href = await card.getAttribute('href');
+    expect(tagName).toBe('div'); // la raíz ya no es un <a>: los botones no van dentro de un enlace
+    const link = card.locator('a.stretched-link');
+    expect(await link.getAttribute('hx-boost')).toBe('true');
+    const href = await link.getAttribute('href');
     expect(href).toMatch(/^\/help-desk\/user\/tickets\/\d+\?from=technician$/);
 
     // Click en el título (fuera de la zona de acciones) para no disparar un modal.
@@ -85,7 +83,7 @@ test.describe('technician dashboard — tarjeta completa clickeable al detalle',
       await expect(page.locator('#' + found.def.effect.paneId)).toHaveClass(/active/);
     }
 
-    expect(page.url()).toBe(startUrl); // NO navegó al detalle — protege el preventDefault()
+    expect(page.url()).toBe(startUrl); // NO navegó al detalle — las acciones quedan sobre el overlay del enlace
   });
 
   test('ya no existe ningún botón "Ver Detalle" dentro de las tarjetas del dashboard de técnico', async ({ page }) => {

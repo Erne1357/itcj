@@ -17,19 +17,18 @@
 <!-- Stats Overview -->
 <div class="row mb-4 g-2 g-md-3">
     <div class="col-6 col-lg-3 col-md-6 mb-2 mb-lg-0">
-        <div class="card border-0 shadow-sm border-start border-primary border-4 h-100">
-            <div class="card-body py-2 py-md-3">
+        <button type="button" id="commentsKpi" aria-controls="comments-pane"
+                class="card border-0 shadow-sm border-start border-danger border-4 h-100 w-100 text-start p-0">
+            <div class="card-body py-2 py-md-3 w-100">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <small class="text-muted fw-semibold d-block" style="font-size: 0.7rem;">Mis Tickets</small>
-                        <h2 class="text-primary mb-0 fw-bold fs-4 fs-md-2" id="myTicketsCount">
-                            <span class="spinner-border spinner-border-sm" role="status"></span>
-                        </h2>
+                        <small class="text-muted fw-semibold d-block hd-kpi-label">Comentarios sin leer</small>
+                        <h2 class="text-danger mb-0 fw-bold fs-4 fs-md-2" id="unreadCommentsCount">{{ comment_total }}</h2>
                     </div>
-                    <i class="fas fa-ticket-alt fa-lg fa-md-2x text-primary opacity-50 d-none d-sm-block"></i>
+                    <i class="fas fa-comment-dots fa-lg fa-md-2x text-danger opacity-50 d-none d-sm-block"></i>
                 </div>
             </div>
-        </div>
+        </button>
     </div>
 
     <div class="col-6 col-lg-3 col-md-6 mb-2 mb-lg-0">
@@ -37,7 +36,7 @@
             <div class="card-body py-2 py-md-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <small class="text-muted fw-semibold d-block" style="font-size: 0.7rem;">En Espera</small>
+                        <small class="text-muted fw-semibold d-block hd-kpi-label">En Espera</small>
                         <h2 class="text-warning mb-0 fw-bold fs-4 fs-md-2" id="assignedCount">
                             <span class="spinner-border spinner-border-sm" role="status"></span>
                         </h2>
@@ -53,7 +52,7 @@
             <div class="card-body py-2 py-md-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <small class="text-muted fw-semibold d-block" style="font-size: 0.7rem;">En Progreso</small>
+                        <small class="text-muted fw-semibold d-block hd-kpi-label">En Progreso</small>
                         <h2 class="text-info mb-0 fw-bold fs-4 fs-md-2" id="inProgressCount">
                             <span class="spinner-border spinner-border-sm" role="status"></span>
                         </h2>
@@ -69,7 +68,7 @@
             <div class="card-body py-2 py-md-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <small class="text-muted fw-semibold d-block" style="font-size: 0.7rem;">Resueltos Hoy</small>
+                        <small class="text-muted fw-semibold d-block hd-kpi-label">Resueltos Hoy</small>
                         <h2 class="text-success mb-0 fw-bold fs-4 fs-md-2" id="resolvedTodayCount">
                             <span class="spinner-border spinner-border-sm" role="status"></span>
                         </h2>
@@ -83,7 +82,7 @@
 
 <!-- Main Tabs -->
 <div class="nav-tabs-wrapper overflow-auto mb-4">
-    <ul class="nav nav-tabs nav-fill flex-nowrap" id="technicianTabs" role="tablist" style="min-width: max-content;">
+    <ul class="nav nav-tabs nav-fill flex-nowrap hd-tabs-nowrap" id="technicianTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active px-2 px-md-3" id="queue-tab" data-bs-toggle="tab" data-bs-target="#queue" type="button">
                 <i class="fas fa-inbox me-1 me-md-2"></i><span class="d-none d-sm-inline">En Espera</span><span class="d-sm-none">Espera</span>
@@ -112,6 +111,13 @@
                 <i class="fas fa-check-circle me-1 me-md-2"></i><span class="d-none d-sm-inline" id="resolveTabLabel">Resolver</span>
             </button>
         </li>
+        <li class="hd-tab-divider" role="presentation" aria-hidden="true"></li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-2 px-md-3" id="comments-tab" data-bs-toggle="tab" data-bs-target="#comments-pane" type="button">
+                <i class="fas fa-comment-dots me-1 me-md-2"></i><span class="d-none d-sm-inline">Comentarios</span><span class="d-sm-none">Coment.</span>
+                <span class="badge bg-danger ms-1 ms-md-2{% if not comment_total %} d-none{% endif %}" id="commentsBadge">{{ comment_total }}</span>
+            </button>
+        </li>
     </ul>
 </div>
 
@@ -121,11 +127,6 @@
     <!-- Queue Tab (ASSIGNED) -->
     <div class="tab-pane fade show active" id="queue" role="tabpanel">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom">
-                <h5 class="mb-0">
-                    <i class="fas fa-list me-2"></i>Tickets Asignados - Listos para Iniciar
-                </h5>
-            </div>
             <div class="card-body p-0">
                 <div id="hd-tab-queue" class="hd-results">
                     {% with tickets=t_assigned, tab='assigned' %}{% include "helpdesk/technician/_dashboard_list.html" %}{% endwith %}
@@ -137,11 +138,6 @@
     <!-- Working Tab (IN_PROGRESS) -->
     <div class="tab-pane fade" id="working" role="tabpanel">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom">
-                <h5 class="mb-0">
-                    <i class="fas fa-cog me-2"></i>Tickets en los que Estoy Trabajando
-                </h5>
-            </div>
             <div class="card-body p-0">
                 <div id="hd-tab-working" class="hd-results">
                     {% with tickets=t_inprogress, tab='inProgress' %}{% include "helpdesk/technician/_dashboard_list.html" %}{% endwith %}
@@ -152,18 +148,9 @@
 
     <!-- Team Tab (Team Tickets) -->
     <div class="tab-pane fade" id="team" role="tabpanel">
-        <div class="alert alert-info border-0 shadow-sm">
-            <i class="fas fa-info-circle me-2"></i>
-            <strong>Tickets del Equipo:</strong> Estos tickets están asignados a todo el equipo.
-            Puedes tomarlos para trabajar en ellos.
-        </div>
+        <p class="text-body-secondary small mb-2"><i class="fas fa-info-circle me-1"></i>Asignados a todo el equipo: puedes tomarlos para trabajar en ellos.</p>
 
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom">
-                <h5 class="mb-0">
-                    <i class="fas fa-users me-2"></i>Tickets del Equipo Disponibles
-                </h5>
-            </div>
             <div class="card-body p-0">
                 <div id="hd-tab-team" class="hd-results">
                     {% with tickets=t_team, tab='team' %}{% include "helpdesk/technician/_dashboard_list.html" %}{% endwith %}
@@ -195,14 +182,25 @@
         </div>
 
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom">
-                <h5 class="mb-0">
-                    <i class="fas fa-check-circle me-2"></i>Tickets Resueltos
-                </h5>
-            </div>
             <div class="card-body p-0">
                 <div id="hd-tab-history" class="hd-results">
                     {% with tickets=t_resolved, tab='resolved' %}{% include "helpdesk/technician/_dashboard_list.html" %}{% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comments Tab (comentarios sin leer) -->
+    <div class="tab-pane fade" id="comments-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnMarkAllCommentsRead" aria-label="Marcar todo como leído">
+                    <i class="fas fa-check-double me-1"></i><span class="d-none d-sm-inline">Marcar todo como leído</span>
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div id="hd-tab-comments" class="hd-results">
+                    {% with rows=comment_rows, total=comment_total, oob=False %}{% include "helpdesk/technician/_dashboard_comments.html" %}{% endwith %}
                 </div>
             </div>
         </div>
@@ -283,7 +281,7 @@
                                             <label class="form-check-label w-100" for="serviceInterno">
                                                 <i class="fas fa-building text-primary d-block mb-1"></i>
                                                 <strong class="small">Interno</strong>
-                                                <small class="d-block text-muted" style="font-size:0.7rem;">Equipo del Tec</small>
+                                                <small class="d-block text-muted hd-kpi-label">Equipo del Tec</small>
                                             </label>
                                         </div>
                                         <div class="form-check p-2 border rounded flex-fill text-center">
@@ -291,7 +289,7 @@
                                             <label class="form-check-label w-100" for="serviceExterno">
                                                 <i class="fas fa-external-link-alt text-secondary d-block mb-1"></i>
                                                 <strong class="small">Externo</strong>
-                                                <small class="d-block text-muted" style="font-size:0.7rem;">Equipo personal</small>
+                                                <small class="d-block text-muted hd-kpi-label">Equipo personal</small>
                                             </label>
                                         </div>
                                     </div>
@@ -313,8 +311,8 @@
                                     oninput="TicketWarehouse.searchProducts(this.value)">
                                 <span class="input-group-text"><i class="fas fa-search"></i></span>
                             </div>
-                            <div id="warehouseProductSuggestions" class="list-group mb-3" style="max-height:200px;overflow-y:auto;display:none;"></div>
-                            <div id="warehouseMaterialsList" class="border rounded p-2" style="min-height:70px;">
+                            <div id="warehouseProductSuggestions" class="list-group mb-3 hd-wh-suggestions"></div>
+                            <div id="warehouseMaterialsList" class="border rounded p-2 hd-wh-materials">
                                 <div class="text-center text-muted py-2 small" id="noMaterialsMsg">
                                     <i class="fas fa-plus-circle me-1"></i>Sin materiales agregados
                                 </div>
@@ -362,7 +360,7 @@
                             </label>
                             <div class="input-group">
                                 <input type="number" class="form-control" id="timeInvested" min="0" step="1" placeholder="30">
-                                <select class="form-select" id="timeUnit" style="max-width: 120px;">
+                                <select class="form-select hd-time-unit" id="timeUnit">
                                     <option value="minutes" selected>Minutos</option>
                                     <option value="hours">Horas</option>
                                     <option value="days">Días</option>
@@ -373,7 +371,7 @@
                         <div class="mb-2">
                             <label class="form-label fw-bold"><i class="fas fa-users me-2"></i>¿Quién trabajó en este ticket?</label>
                             <small class="d-block text-muted mb-2">Selecciona a los técnicos que colaboraron en la resolución (opcional)</small>
-                            <div id="collaboratorsList" class="border rounded p-3" style="max-height: 250px; overflow-y: auto;">
+                            <div id="collaboratorsList" class="border rounded p-3 hd-collab-list">
                                 <div class="text-center text-muted py-2">
                                     <span class="spinner-border spinner-border-sm me-2"></span>Cargando técnicos disponibles...
                                 </div>
@@ -393,13 +391,13 @@
 
             <!-- Right: ticket reference -->
             <div class="col-lg-4">
-                <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <div class="card border-0 shadow-sm sticky-top hd-resolve-ref">
                     <div class="card-header bg-white border-bottom">
                         <h6 class="mb-0 fw-bold"><i class="fas fa-ticket-alt me-2 text-primary"></i>Referencia del Ticket</h6>
                     </div>
                     <div class="card-body">
                         <h6 id="resolveRefTitle" class="fw-bold mb-2 text-primary">-</h6>
-                        <p id="resolveRefDesc" class="text-muted small mb-3" style="white-space: pre-wrap; max-height: 250px; overflow-y: auto;">-</p>
+                        <p id="resolveRefDesc" class="text-muted small mb-3 hd-resolve-ref-desc">-</p>
                         <hr>
                         <div id="resolveRefMeta"></div>
                     </div>
@@ -577,3 +575,5 @@
 {% endblock %}
 
 {% block extra_js %}{% endblock %}
+
+{% block hd_data %}data-tech-area="{{ tech_area }}"{% endblock %}

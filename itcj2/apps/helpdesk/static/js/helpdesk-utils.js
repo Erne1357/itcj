@@ -7,6 +7,36 @@
 (function () {
     'use strict';
 
+// ==================== SEGURIDAD / ERRORES ====================
+// Escapa texto para meterlo en HTML (contenido o atributo con comillas dobles o simples).
+// Para un argumento de texto dentro de onclick="fn(...)": escapeHtml(JSON.stringify(valor)).
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Mensaje legible de una respuesta de error de la API. Formas reales:
+// {"error": "<texto>", "status": N} · {"error": {"error": "<código>", "message": "<texto>"}, ...}
+// · 422 {"error": "validation_error", "detail": [{msg, ...}]} · {"message": "<texto>"}.
+function errorMessage(data, fallback = 'Error desconocido') {
+    if (typeof data === 'string') return data || fallback;
+    if (!data || typeof data !== 'object') return fallback;
+    if (Array.isArray(data.detail)) {
+        return data.detail
+            .map(e => (e && typeof e === 'object' && e.msg) ? e.msg : String(e))
+            .join('; ') || fallback;
+    }
+    const val = data.message || data.error || data.detail;
+    if (typeof val === 'string') return (val && val !== 'internal_error') ? val : fallback;
+    if (val && typeof val === 'object') return errorMessage(val, fallback);
+    return fallback;
+}
+
 // ==================== API CLIENT ====================
 class HelpdeskAPI {
     constructor() {
@@ -28,7 +58,7 @@ class HelpdeskAPI {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || (data.error && data.error.message) || (typeof data.error === 'string' ? data.error : null) || `HTTP ${response.status}`);
+                throw new Error(errorMessage(data, `HTTP ${response.status}`));
             }
 
             return data;
@@ -85,6 +115,14 @@ class HelpdeskAPI {
         return this.request(`/tickets/${ticketId}/comments`);
     }
 
+    async markCommentsRead(ticketId) {
+        return this.request(`/tickets/${ticketId}/comments/read`, { method: 'POST' });
+    }
+
+    async markAllCommentsRead() {
+        return this.request('/comments/inbox/read', { method: 'POST' });
+    }
+
     async addComment(ticketId, content, isInternal = false) {
         return this.request(`/tickets/${ticketId}/comments`, {
             method: 'POST',
@@ -137,7 +175,7 @@ class HelpdeskAPI {
         const url = `${this.baseURL}/attachments/ticket/${ticketId}`;
         const response = await fetch(url, { method: 'POST', body: formData });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
+        if (!response.ok) throw new Error(errorMessage(data, `HTTP ${response.status}`));
         return data;
     }
 
@@ -156,7 +194,7 @@ class HelpdeskAPI {
         const url = `${this.baseURL}/tickets/${ticketId}/comments`;
         const response = await fetch(url, { method: 'POST', body: formData });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
+        if (!response.ok) throw new Error(errorMessage(data, `HTTP ${response.status}`));
         return data;
     }
 
@@ -211,7 +249,7 @@ function showToast(message, type = 'success') {
         <div class="d-flex align-items-center">
             <div class="toast-body flex-grow-1 d-flex align-items-center gap-2">
                 <i class="fas ${icon}"></i>
-                ${message}
+                ${escapeHtml(message)}
             </div>
             <button type="button" class="btn-close ${btnCloseClass} me-1" data-bs-dismiss="toast" aria-label="Cerrar"></button>
         </div>
@@ -286,7 +324,7 @@ function getPriorityBadge(priority) {
 
     const config = priorityMap[priority] || priorityMap['MEDIA'];
     return `<span class="badge ${config.class} ${config.pulse ? 'priority-pulse' : ''}">
-        <i class="fas ${config.icon} me-1"></i>${priority}
+        <i class="fas ${config.icon} me-1"></i>${escapeHtml(priority)}
     </span>`;
 }
 
@@ -337,13 +375,14 @@ function showEmpty(elementId, message = 'No hay tickets disponibles') {
     element.innerHTML = `
         <div class="text-center py-5">
             <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
-            <p class="text-muted">${message}</p>
+            <p class="text-muted">${escapeHtml(message)}</p>
         </div>
     `;
 }
 
 
 // ==================== CONFIRMATION DIALOG ====================
+// `message` acepta HTML (lo usan con <strong>, <code>...): quien lo llame escapa sus datos.
 async function confirmDialog(title, message, confirmText = 'Confirmar', cancelText = 'Cancelar') {
     return new Promise((resolve) => {
         const modalId = `modal-${Date.now()}`;
@@ -354,15 +393,15 @@ async function confirmDialog(title, message, confirmText = 'Confirmar', cancelTe
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">${title}</h5>
+                        <h5 class="modal-title">${escapeHtml(title)}</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
                         ${message}
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${cancelText}</button>
-                        <button type="button" class="btn btn-primary" id="confirm-btn">${confirmText}</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${escapeHtml(cancelText)}</button>
+                        <button type="button" class="btn btn-primary" id="confirm-btn">${escapeHtml(confirmText)}</button>
                     </div>
                 </div>
             </div>
@@ -517,10 +556,10 @@ function renderCollaborators(collaborators) {
     return collaborators.map(c => `
         <div class="d-flex align-items-center gap-2 mb-2">
             ${roleIcons[c.collaboration_role] || '<i class="fas fa-user"></i>'}
-            <strong>${c.user.name}</strong>
-            <span class="badge bg-light text-dark">${roleLabels[c.collaboration_role] || c.collaboration_role}</span>
+            <strong>${escapeHtml(c.user.name)}</strong>
+            <span class="badge bg-light text-dark">${escapeHtml(roleLabels[c.collaboration_role] || c.collaboration_role)}</span>
             ${c.time_invested_minutes ?
-                `<small class="text-muted">(${c.time_invested_minutes} min)</small>`
+                `<small class="text-muted">(${escapeHtml(c.time_invested_minutes)} min)</small>`
                 : ''}
         </div>
     `).join('');
@@ -555,6 +594,8 @@ const NavState = {
 window.HelpdeskUtils = {
     api,
     showToast,
+    escapeHtml,
+    errorMessage,
     formatDate,
     formatTimeAgo,
     getStatusBadge,

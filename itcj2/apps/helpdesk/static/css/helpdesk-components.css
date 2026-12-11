@@ -8,6 +8,7 @@
 /* ---------- TICKET CARD — UNA tarjeta para las 7 vistas ---------- */
 .hd-ticket-card {
     display: block;
+    position: relative;                   /* ancla del .stretched-link del título */
     padding: 1rem;
     border: 0;
     border-bottom: 1px solid var(--hd-border);
@@ -19,11 +20,19 @@
     cursor: pointer;
 }
 .hd-ticket-card:last-child { border-bottom: 0; }
-.hd-ticket-card:hover {
+.hd-ticket-card:hover,
+.hd-ticket-card:focus-within {
     background: var(--hd-surface-2);
     border-left-color: var(--hd-primary);  /* azul Bootstrap, como el resto de la app */
 }
 
+/* Los badges con title quedan sobre el overlay del stretched-link para que su tooltip nativo salga. */
+.hd-ticket-card .badge[title] { position: relative; z-index: 2; }
+
+.hd-ticket-card__link { color: inherit; text-decoration: none; }
+.hd-ticket-card__link:focus-visible { outline: 2px solid var(--hd-primary); outline-offset: 2px; }
+/* Por encima del ::after del enlace extendido: los botones reciben su propio click */
+.hd-ticket-card__actions { position: relative; z-index: 2; }
 .hd-ticket-card__title { font-weight: 600; margin: 0.35rem 0 0.4rem; }
 .hd-ticket-card__desc  { color: var(--hd-muted); font-size: 0.85rem; }
 .hd-ticket-card__meta  { color: var(--hd-muted); font-size: 0.8rem; }

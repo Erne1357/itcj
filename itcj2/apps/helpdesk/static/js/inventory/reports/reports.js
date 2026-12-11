@@ -294,14 +294,14 @@
             const user = item.assigned_to_user || {};
             const cat = item.category || {};
 
-            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${item.id}', '_blank')">
+            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${Number(item.id)}', '_blank')">
                 <td><strong>${escapeHtml(item.inventory_number || '')}</strong></td>
                 <td class="d-none d-md-table-cell"><small>${escapeHtml(cat.name || '')}</small></td>
                 <td>${escapeHtml(item.brand || '')} ${escapeHtml(item.model || '')}</td>
                 <td class="d-none d-lg-table-cell"><small class="text-muted">${escapeHtml(item.supplier_serial || item.itcj_serial || '-')}</small></td>
                 <td><small>${escapeHtml(dept.name || 'Sin asignar')}</small></td>
                 <td class="d-none d-md-table-cell"><small>${escapeHtml(user.full_name || 'Global')}</small></td>
-                <td><span class="badge ${STATUS_BADGE[item.status] || 'bg-secondary'}">${STATUS_LABELS[item.status] || item.status}</span></td>
+                <td><span class="badge ${STATUS_BADGE[item.status] || 'bg-secondary'}">${STATUS_LABELS[item.status] || escapeHtml(item.status)}</span></td>
             </tr>`;
         }).join('');
     }
@@ -369,9 +369,9 @@
             const eventType = event.event_type || '';
 
             return `<tr>
-                <td><small>${timestamp}</small></td>
-                <td><span class="badge ${EVENT_BADGE[eventType] || 'bg-secondary'}">${EVENT_LABELS[eventType] || eventType}</span></td>
-                <td><a href="/help-desk/inventory/items/${event.item_id}" target="_blank" class="text-decoration-none"><small>${escapeHtml(String(event.item_id))}</small></a></td>
+                <td><small>${escapeHtml(timestamp)}</small></td>
+                <td><span class="badge ${EVENT_BADGE[eventType] || 'bg-secondary'}">${EVENT_LABELS[eventType] || escapeHtml(eventType)}</span></td>
+                <td><a href="/help-desk/inventory/items/${Number(event.item_id)}" target="_blank" class="text-decoration-none"><small>${escapeHtml(String(event.item_id))}</small></a></td>
                 <td class="d-none d-md-table-cell"><small>${escapeHtml(performedBy.full_name || '')}</small></td>
                 <td class="d-none d-lg-table-cell"><small class="text-muted">${escapeHtml(event.notes || '-')}</small></td>
             </tr>`;
@@ -479,11 +479,11 @@
                 daysClass = diff <= 15 ? 'text-danger fw-bold' : diff <= 30 ? 'text-warning fw-bold' : 'text-success';
             }
 
-            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${item.id}', '_blank')">
+            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${Number(item.id)}', '_blank')">
                 <td><strong>${escapeHtml(item.inventory_number || '')}</strong></td>
                 <td>${escapeHtml(item.brand || '')} ${escapeHtml(item.model || '')}</td>
                 <td class="d-none d-md-table-cell"><small>${escapeHtml((item.department || {}).name || '')}</small></td>
-                <td><small>${item.warranty_expiration || '-'}</small></td>
+                <td><small>${escapeHtml(item.warranty_expiration) || '-'}</small></td>
                 <td><span class="${daysClass}">${daysLeft} días</span></td>
             </tr>`;
         }).join('');
@@ -531,12 +531,12 @@
                 ? '<span class="badge bg-danger">Vencido</span>'
                 : '<span class="badge bg-warning text-dark">Próximo</span>';
 
-            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${item.id}', '_blank')">
+            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${Number(item.id)}', '_blank')">
                 <td><strong>${escapeHtml(item.inventory_number || '')}</strong></td>
                 <td>${escapeHtml(item.brand || '')} ${escapeHtml(item.model || '')}</td>
                 <td class="d-none d-md-table-cell"><small>${escapeHtml((item.department || {}).name || '')}</small></td>
-                <td><small>${item.last_maintenance_date || '-'}</small></td>
-                <td><small>${item.next_maintenance_date || '-'}</small></td>
+                <td><small>${escapeHtml(item.last_maintenance_date) || '-'}</small></td>
+                <td><small>${escapeHtml(item.next_maintenance_date) || '-'}</small></td>
                 <td>${statusBadge}</td>
             </tr>`;
         }).join('');
@@ -582,11 +582,11 @@
                 years = ((today - acq) / (1000 * 60 * 60 * 24 * 365.25)).toFixed(1);
             }
 
-            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${item.id}', '_blank')">
+            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${Number(item.id)}', '_blank')">
                 <td><strong>${escapeHtml(item.inventory_number || '')}</strong></td>
                 <td>${escapeHtml(item.brand || '')} ${escapeHtml(item.model || '')}</td>
                 <td class="d-none d-md-table-cell"><small>${escapeHtml((item.department || {}).name || '')}</small></td>
-                <td><small>${item.acquisition_date || '-'}</small></td>
+                <td><small>${escapeHtml(item.acquisition_date) || '-'}</small></td>
                 <td><span class="text-danger fw-bold">${years} años</span></td>
             </tr>`;
         }).join('');
@@ -657,7 +657,7 @@
             const lastDt  = item.last_verified_at ? formatDateTime(item.last_verified_at) : '—';
             const verifier = item.last_verified_by ? item.last_verified_by.full_name : '—';
 
-            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${item.id}', '_blank')">
+            return `<tr class="clickable-row" onclick="window.open('/help-desk/inventory/items/${Number(item.id)}', '_blank')">
                 <td><strong>${escapeHtml(item.inventory_number || '')}</strong></td>
                 <td class="d-none d-md-table-cell"><small>${escapeHtml(equip)}</small></td>
                 <td class="d-none d-lg-table-cell"><small>${escapeHtml(dept)}</small></td>
@@ -847,10 +847,7 @@
     }
 
     function escapeHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+        return HelpdeskUtils.escapeHtml(str);
     }
 
     // ==================== REGISTRO ====================

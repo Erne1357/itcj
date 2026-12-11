@@ -1,0 +1,50 @@
+{#
+  Fragmento de la pestaña "Comentarios sin leer" del dashboard de técnico.
+  Devuelto por GET /help-desk/technician/dashboard?tab=comments (HX-Request, no
+  boost) y también incluido en la página completa.
+
+  Una fila por ticket con avisos sin leer (la vista previa es el último
+  comentario). El botón de marcar leído va FUERA del <a> de la fila: un botón
+  dentro de un enlace no es HTML válido y el click navegaría.
+
+  Contexto: rows (CommentInboxService.inbox), total (comentarios sin leer),
+            oob (True en HTMX: refresca badge de la pestaña y KPI por OOB).
+#}
+{% from "helpdesk/_components/badges.html" import status_badge %}
+{% from "helpdesk/_components/empty_state.html" import empty_state %}
+
+{% if oob %}
+<span class="badge bg-danger ms-1 ms-md-2{% if not total %} d-none{% endif %}" id="commentsBadge" hx-swap-oob="true">{{ total }}</span>
+<h2 class="text-danger mb-0 fw-bold fs-4 fs-md-2" id="unreadCommentsCount" hx-swap-oob="true">{{ total }}</h2>
+{% endif %}
+
+{% if rows %}
+  <div class="hd-comment-list">
+    {% for r in rows %}
+      {% set href = '/help-desk/user/tickets/' ~ r.ticket_id ~ '?from=technician#comments' %}
+      <div class="hd-comment-row" data-ticket-id="{{ r.ticket_id }}">
+        <a class="hd-comment-row__link" href="{{ href }}" {{ hd_boost(href) }}>
+          <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+            <span class="fw-bold text-primary">{{ r.ticket_number }}</span>
+            {{ status_badge(r.status) }}
+            <span class="hd-unread-chip"><i class="fas fa-comment-dots me-1" aria-hidden="true"></i>{{ r.unread }} nuevo{{ 's' if r.unread != 1 }}</span>
+          </div>
+          <div class="hd-ticket-card__title">{{ r.title }}</div>
+          <div class="hd-comment-row__preview">
+            {% if r.last_comment.is_internal %}<i class="fas fa-lock me-1" title="Comentario interno"></i>{% endif %}
+            {% if r.last_comment.author_name %}<strong>{{ r.last_comment.author_name }}:</strong>{% endif %}
+            {{ r.last_comment.content | truncate(140, true, '…') }}
+          </div>
+          <div class="hd-ticket-card__meta mt-1"><i class="fas fa-clock me-1"></i>{{ r.last_comment.created_at | hd_datetime }}</div>
+        </a>
+        <button type="button" class="btn btn-outline-secondary btn-sm hd-comment-row__read" data-mark-read="{{ r.ticket_id }}"
+                title="Marcar como leído" aria-label="Marcar como leído {{ r.ticket_number }}">
+          <i class="fas fa-check"></i>
+        </button>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  {{ empty_state('fa-comment-slash', 'Sin comentarios nuevos',
+      'Aquí aparecen los comentarios sin leer de los tickets que tienes asignados (en espera, en progreso o resueltos). Se quitan al abrir el ticket o al marcarlos como leídos.') }}
+{% endif %}

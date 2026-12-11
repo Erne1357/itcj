@@ -30,10 +30,10 @@ const WarehouseReports = (function () {
         const total = parseFloat(d.grand_total_value || 0);
         const rows = (d.products || []).map(p => `
             <tr>
-                <td><code>${p.code}</code></td>
-                <td>${p.name}</td>
-                <td>${p.category_name || '—'}</td>
-                <td>${p.total_stock} ${p.unit_of_measure}</td>
+                <td><code>${HelpdeskUtils.escapeHtml(p.code)}</code></td>
+                <td>${HelpdeskUtils.escapeHtml(p.name)}</td>
+                <td>${HelpdeskUtils.escapeHtml(p.category_name) || '—'}</td>
+                <td>${HelpdeskUtils.escapeHtml(p.total_stock)} ${HelpdeskUtils.escapeHtml(p.unit_of_measure)}</td>
                 <td class="text-end fw-bold">$${parseFloat(p.total_value || 0).toFixed(2)}</td>
             </tr>`).join('');
 
@@ -75,17 +75,17 @@ const WarehouseReports = (function () {
             const d = await res.json();
             const rows = (d.products || []).map(p => `
                 <tr>
-                    <td><code>${p.code}</code></td>
-                    <td>${p.name}</td>
-                    <td>${p.category_name || '—'}</td>
-                    <td class="text-end fw-bold text-danger">${p.total_consumed} ${p.unit_of_measure}</td>
-                    <td class="text-end">${p.movement_count}</td>
+                    <td><code>${HelpdeskUtils.escapeHtml(p.code)}</code></td>
+                    <td>${HelpdeskUtils.escapeHtml(p.name)}</td>
+                    <td>${HelpdeskUtils.escapeHtml(p.category_name) || '—'}</td>
+                    <td class="text-end fw-bold text-danger">${HelpdeskUtils.escapeHtml(p.total_consumed)} ${HelpdeskUtils.escapeHtml(p.unit_of_measure)}</td>
+                    <td class="text-end">${HelpdeskUtils.escapeHtml(p.movement_count)}</td>
                 </tr>`).join('');
 
             document.getElementById('consumptionContainer').innerHTML = `
                 <div class="text-muted small mb-2">
-                    Período: <strong>${d.date_from}</strong> a <strong>${d.date_to}</strong>
-                    — ${d.total_products_with_consumption} productos con consumo
+                    Período: <strong>${HelpdeskUtils.escapeHtml(d.date_from)}</strong> a <strong>${HelpdeskUtils.escapeHtml(d.date_to)}</strong>
+                    — ${HelpdeskUtils.escapeHtml(d.total_products_with_consumption)} productos con consumo
                 </div>
                 <div class="card border-0 shadow-sm">
                     <div class="card-body p-0">
@@ -126,21 +126,21 @@ const WarehouseReports = (function () {
             const d = await res.json();
 
             const summaryItems = Object.entries(d.summary_by_type || {}).map(([type, s]) =>
-                `<span class="badge bg-primary me-2">${type}: ${s.count} movs (${s.total_quantity} u.)</span>`
+                `<span class="badge bg-primary me-2">${HelpdeskUtils.escapeHtml(type)}: ${HelpdeskUtils.escapeHtml(s.count)} movs (${HelpdeskUtils.escapeHtml(s.total_quantity)} u.)</span>`
             ).join('');
 
             const rows = (d.movements || []).map(m => `
                 <tr>
                     <td><small>${new Date(m.performed_at).toLocaleString('es-MX')}</small></td>
-                    <td><code class="small">${m.product_id}</code></td>
-                    <td><span class="badge bg-secondary">${m.movement_type}</span></td>
-                    <td class="text-end">${m.quantity}</td>
-                    <td>${m.source_app ? `${m.source_app} #${m.source_ticket_id}` : '—'}</td>
+                    <td><code class="small">${HelpdeskUtils.escapeHtml(m.product_id)}</code></td>
+                    <td><span class="badge bg-secondary">${HelpdeskUtils.escapeHtml(m.movement_type)}</span></td>
+                    <td class="text-end">${HelpdeskUtils.escapeHtml(m.quantity)}</td>
+                    <td>${m.source_app ? `${HelpdeskUtils.escapeHtml(m.source_app)} #${HelpdeskUtils.escapeHtml(m.source_ticket_id)}` : '—'}</td>
                 </tr>`).join('');
 
             document.getElementById('movementsReportContainer').innerHTML = `
                 <div class="mb-3">${summaryItems || '<span class="text-muted">Sin movimientos</span>'}</div>
-                <p class="text-muted small">Total: ${d.total_movements} movimientos | ${d.date_from} → ${d.date_to}</p>
+                <p class="text-muted small">Total: ${HelpdeskUtils.escapeHtml(d.total_movements)} movimientos | ${HelpdeskUtils.escapeHtml(d.date_from)} → ${HelpdeskUtils.escapeHtml(d.date_to)}</p>
                 <div class="card border-0 shadow-sm">
                     <div class="card-body p-0">
                         <div class="table-responsive">

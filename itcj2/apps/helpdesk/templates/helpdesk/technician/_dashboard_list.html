@@ -10,7 +10,7 @@
   que en la pantalla de asignación), así que solo necesita el id.
 
   Contexto: tickets, tab ('assigned'|'inProgress'|'team'|'resolved'), oob,
-            badge_id, can_split ('all'|'own'|None — botón "Partir" en las
+            badge_id, unread_map ({ticket_id: n} de la bandeja; sin chip en 'team'), can_split ('all'|'own'|None — botón "Partir" en las
             pestañas assigned/inProgress/team; falsy = sin botón).
 #}
 {% from "helpdesk/_components/ticket_card.html" import ticket_card %}
@@ -38,17 +38,6 @@
           <button type="button" class="btn btn-primary btn-sm" onclick="openSelfAssignModal(this)" {{ _data_attrs(t) }}><i class="fas fa-hand-paper me-1"></i>Tomar</button>
         {% endif %}
         {% if can_split %}
-          {#
-            SIN event.stopPropagation() propio (a diferencia del mismo botón en
-            _assign_results.html): esta tarjeta SÍ es un <a href hx-boost> (la de
-            asignación es un <div>, no navega). El contenedor de acciones de
-            ticket_card.html ya envuelve todo este slot en un <div
-            onclick="stopPropagation(); preventDefault()">; si el botón detiene
-            la propagación ANTES de llegar ahí, ese preventDefault() nunca corre
-            y el navegador sigue el href de todos modos (navegación dura, sin
-            morph) — confirmado en QA de navegador. Mismo patrón que
-            Iniciar/Resolver/Tomar arriba: sin stopPropagation propio.
-          #}
           <button type="button" class="btn btn-outline-secondary btn-sm"
                   onclick="openSplitTicketModal({{ t.id }})"
                   title="Partir en varios tickets" aria-label="Partir en varios tickets">
@@ -60,6 +49,7 @@
             href='/help-desk/user/tickets/' ~ t.id ~ '?from=technician',
             show_people=true, show_assigned=true, show_description=true, show_location=true,
             show_resolution=(tab == 'resolved'), show_rating=(tab == 'resolved'),
+            unread_comments=((unread_map or {}).get(t.id, 0) if tab != 'team' else 0),
             actions=(acts if tab in ('assigned', 'inProgress', 'team') else None)) }}
     {% endfor %}
   </div>
