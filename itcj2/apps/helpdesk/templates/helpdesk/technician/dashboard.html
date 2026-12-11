@@ -17,19 +17,18 @@
 <!-- Stats Overview -->
 <div class="row mb-4 g-2 g-md-3">
     <div class="col-6 col-lg-3 col-md-6 mb-2 mb-lg-0">
-        <div class="card border-0 shadow-sm border-start border-primary border-4 h-100">
-            <div class="card-body py-2 py-md-3">
+        <button type="button" id="commentsKpi" aria-controls="comments-pane"
+                class="card border-0 shadow-sm border-start border-danger border-4 h-100 w-100 text-start p-0">
+            <div class="card-body py-2 py-md-3 w-100">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <small class="text-muted fw-semibold d-block" style="font-size: 0.7rem;">Mis Tickets</small>
-                        <h2 class="text-primary mb-0 fw-bold fs-4 fs-md-2" id="myTicketsCount">
-                            <span class="spinner-border spinner-border-sm" role="status"></span>
-                        </h2>
+                        <small class="text-muted fw-semibold d-block hd-kpi-label">Comentarios sin leer</small>
+                        <h2 class="text-danger mb-0 fw-bold fs-4 fs-md-2" id="unreadCommentsCount">{{ comment_total }}</h2>
                     </div>
-                    <i class="fas fa-ticket-alt fa-lg fa-md-2x text-primary opacity-50 d-none d-sm-block"></i>
+                    <i class="fas fa-comment-dots fa-lg fa-md-2x text-danger opacity-50 d-none d-sm-block"></i>
                 </div>
             </div>
-        </div>
+        </button>
     </div>
 
     <div class="col-6 col-lg-3 col-md-6 mb-2 mb-lg-0">
@@ -110,6 +109,13 @@
         <li class="nav-item d-none" id="resolveTabItem" role="presentation">
             <button class="nav-link px-2 px-md-3 text-success" id="resolve-tab" data-bs-toggle="tab" data-bs-target="#resolve" type="button">
                 <i class="fas fa-check-circle me-1 me-md-2"></i><span class="d-none d-sm-inline" id="resolveTabLabel">Resolver</span>
+            </button>
+        </li>
+        <li class="nav-item hd-tab-divider" role="presentation" aria-hidden="true"></li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-2 px-md-3" id="comments-tab" data-bs-toggle="tab" data-bs-target="#comments-pane" type="button">
+                <i class="fas fa-comment-dots me-1 me-md-2"></i><span class="d-none d-sm-inline">Comentarios</span><span class="d-sm-none">Coment.</span>
+                <span class="badge bg-danger ms-1 ms-md-2{% if not comment_total %} d-none{% endif %}" id="commentsBadge">{{ comment_total }}</span>
             </button>
         </li>
     </ul>
@@ -203,6 +209,25 @@
             <div class="card-body p-0">
                 <div id="hd-tab-history" class="hd-results">
                     {% with tickets=t_resolved, tab='resolved' %}{% include "helpdesk/technician/_dashboard_list.html" %}{% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comments Tab (comentarios sin leer) -->
+    <div class="tab-pane fade" id="comments-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center gap-2">
+                <h5 class="mb-0">
+                    <i class="fas fa-comment-dots me-2"></i>Comentarios sin Leer
+                </h5>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnMarkAllCommentsRead">
+                    <i class="fas fa-check-double me-1"></i><span class="d-none d-sm-inline">Marcar todo como leído</span>
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div id="hd-tab-comments" class="hd-results">
+                    {% with rows=comment_rows, total=comment_total, oob=False %}{% include "helpdesk/technician/_dashboard_comments.html" %}{% endwith %}
                 </div>
             </div>
         </div>
@@ -577,3 +602,5 @@
 {% endblock %}
 
 {% block extra_js %}{% endblock %}
+
+{% block hd_data %}data-tech-area="{{ tech_area }}"{% endblock %}

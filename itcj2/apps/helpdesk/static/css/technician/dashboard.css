@@ -18,6 +18,51 @@
 /* Wrapper de pestañas con scroll horizontal: scrollbar-hide en la utilidad
    .hd-scrollbar-hide de helpdesk-components.css (dedup). */
 
+/* ==================== COMENTARIOS SIN LEER ==================== */
+.hd-kpi-label { font-size: 0.7rem; }
+
+/* Separador neutro entre las pestañas de trabajo y la de comentarios */
+.hd-tab-divider {
+    width: 1px;
+    align-self: stretch;
+    margin: 0.5rem;
+    background: var(--hd-border);
+}
+
+/* Chip de comentarios sin leer (tarjeta y fila de la bandeja) */
+.hd-unread-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--hd-r-full);
+    background: var(--bs-danger);
+    color: var(--bs-white);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.hd-comment-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--hd-border);
+}
+.hd-comment-row:last-child { border-bottom: 0; }
+.hd-comment-row:hover { background: var(--hd-surface-2); }
+.hd-comment-row__link {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+.hd-comment-row__preview {
+    color: var(--hd-dark);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+.hd-comment-row__read { flex: 0 0 auto; }
+
 /* ==================== MOBILE / TABLET ==================== */
 @media (max-width: 576px) {
     .form-check.p-3 { padding: 0.75rem !important; }

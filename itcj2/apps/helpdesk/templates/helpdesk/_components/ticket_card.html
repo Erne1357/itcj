@@ -17,6 +17,7 @@
     show_location   muestra la ubicación si existe (default false).
     show_resolution muestra la nota de resolución + fecha resuelto (default false).
     show_rating     muestra la evaluación de 3 ejes si el ticket ya fue calificado (default false).
+    unread_comments número de comentarios sin leer (chip); 0 = sin chip.
     actions         bloque HTML (caller) con botones de acción (slot). Si se da,
                     se renderiza en una zona que detiene la propagación del click.
 
@@ -25,12 +26,13 @@
 #}
 {% from "helpdesk/_components/badges.html" import status_badge, priority_badge, area_badge, category_badge, star_rating %}
 
-{% macro ticket_card(ticket, href=None, show_people=true, show_assigned=true, show_description=true, show_location=false, show_resolution=false, show_rating=false, show_department=false, own_department_id=None, actions=None) %}
-<{{ 'a' if href else 'div' }} class="hd-ticket-card" data-status="{{ ticket.status }}"{% if href %} href="{{ href }}" {{ hd_boost(href) }}{% endif %}>
+{% macro ticket_card(ticket, href=None, show_people=true, show_assigned=true, show_description=true, show_location=false, show_resolution=false, show_rating=false, show_department=false, own_department_id=None, actions=None, unread_comments=0) %}
+<{{ 'a' if href else 'div' }} class="hd-ticket-card" data-ticket-id="{{ ticket.id }}" data-status="{{ ticket.status }}"{% if href %} href="{{ href }}" {{ hd_boost(href) }}{% endif %}>
   <div class="row g-3">
     <div class="col-md-{{ 6 if show_people else 9 }}">
       <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
         <span class="fw-bold text-primary">{{ ticket.ticket_number }}</span>
+        {% if unread_comments %}<span class="hd-unread-chip" title="Comentarios sin leer"><i class="fas fa-comment-dots me-1"></i>{{ unread_comments }}</span>{% endif %}
         {{ area_badge(ticket.area) }}
         {% if ticket.category %}{{ category_badge(ticket.category.name) }}{% endif %}
         {{ priority_badge(ticket.priority) }}

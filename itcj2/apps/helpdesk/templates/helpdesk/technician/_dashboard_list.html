@@ -10,7 +10,7 @@
   que en la pantalla de asignación), así que solo necesita el id.
 
   Contexto: tickets, tab ('assigned'|'inProgress'|'team'|'resolved'), oob,
-            badge_id, can_split ('all'|'own'|None — botón "Partir" en las
+            badge_id, unread_map ({ticket_id: n} de la bandeja; sin chip en 'team'), can_split ('all'|'own'|None — botón "Partir" en las
             pestañas assigned/inProgress/team; falsy = sin botón).
 #}
 {% from "helpdesk/_components/ticket_card.html" import ticket_card %}
@@ -60,6 +60,7 @@
             href='/help-desk/user/tickets/' ~ t.id ~ '?from=technician',
             show_people=true, show_assigned=true, show_description=true, show_location=true,
             show_resolution=(tab == 'resolved'), show_rating=(tab == 'resolved'),
+            unread_comments=((unread_map or {}).get(t.id, 0) if tab != 'team' else 0),
             actions=(acts if tab in ('assigned', 'inProgress', 'team') else None)) }}
     {% endfor %}
   </div>
