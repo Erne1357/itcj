@@ -11,7 +11,7 @@ import logging
 
 from fastapi import APIRouter, Depends, Request
 
-from itcj2.apps.helpdesk.pages.nav import can_split, render_helpdesk
+from itcj2.apps.helpdesk.pages.nav import can_cancel_any, can_split, render_helpdesk
 from itcj2.apps.helpdesk.utils.teams import tech_team
 from itcj2.dependencies import require_page_app
 
@@ -226,4 +226,5 @@ def ticket_detail(
         "can_consume_warehouse": can_consume_warehouse,
         "split_scope": split_scope,
         "split_team": actor_team,
+        "can_cancel_any": can_cancel_any(user, user_roles),
     })

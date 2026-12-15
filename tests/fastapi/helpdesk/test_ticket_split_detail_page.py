@@ -337,6 +337,50 @@ class TestSplitScopeInDepartmentDetailPage:
         assert MODAL_MARK not in resp.text
 
 
+class TestCancelAnyInDetailPage:
+    """`data-can-cancel-any` (admin → "Cancelar" también EN PROCESO) llega a la
+    plantilla por las rutas de detalle que pasan `can_cancel_any()`. Vive aquí
+    por la infraestructura: misma plantilla, mismo `[data-hd-page]`."""
+
+    URL = "/help-desk/user/tickets/999999"
+    TECH_URL = "/help-desk/technician/tickets/999999"
+
+    def test_helpdesk_admin_role_sets_flag(self, client, patched_session_local):
+        db = patched_session_local
+        dept = _dept(db, "tkcancel_det_adm")
+        user = _user(db, "CancelDetAdmin")
+        _grant_position_perms(db, user, dept, [USER_PAGE_PERM])
+        _grant_role(db, user, "admin")
+
+        resp = client.get(self.URL, headers=_jwt_cookie(user.id))
+
+        assert resp.status_code == 200, resp.text
+        assert 'data-can-cancel-any="1"' in resp.text
+
+    def test_technician_route_sets_flag_for_admin(self, client, patched_session_local):
+        db = patched_session_local
+        dept = _dept(db, "tkcancel_det_tadm")
+        user = _user(db, "CancelDetTechAdmin")
+        _grant_position_perms(db, user, dept, [TECH_DEPT_PAGE_PERM])
+        _grant_role(db, user, "admin")
+
+        resp = client.get(self.TECH_URL, headers=_jwt_cookie(user.id))
+
+        assert resp.status_code == 200, resp.text
+        assert 'data-can-cancel-any="1"' in resp.text
+
+    def test_non_admin_gets_empty_flag(self, client, patched_session_local):
+        db = patched_session_local
+        dept = _dept(db, "tkcancel_det_no")
+        user = _user(db, "CancelDetNo")
+        _grant_position_perms(db, user, dept, [USER_PAGE_PERM])
+
+        resp = client.get(self.URL, headers=_jwt_cookie(user.id))
+
+        assert resp.status_code == 200, resp.text
+        assert 'data-can-cancel-any=""' in resp.text
+
+
 class TestSplitTeamInDetailPage:
     """El EQUIPO del actor también viaja a la plantilla (I2).
 

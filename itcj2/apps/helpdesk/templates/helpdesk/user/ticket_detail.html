@@ -895,5 +895,7 @@
      · data-split-scope: "all" | "own" | ""  (can_split, pages/nav.py)
      · data-split-team : "desarrollo" | "soporte" | ""  (equipo del ACTOR,
        utils/teams.py) — con alcance ".own" el guard de la API (D17) solo deja
-       partir lo propio o la cola sin asignar de ESE equipo. #}
-{% block hd_data %}data-ticket-id="{{ ticket_id }}" data-split-scope="{{ split_scope or '' }}" data-split-team="{{ split_team or '' }}"{% endblock %}
+       partir lo propio o la cola sin asignar de ESE equipo.
+     · data-can-cancel-any: "1" | ""  (admin global o rol admin de helpdesk:
+       también puede cancelar EN PROCESO; mismo criterio que la API). #}
+{% block hd_data %}data-ticket-id="{{ ticket_id }}" data-split-scope="{{ split_scope or '' }}" data-split-team="{{ split_team or '' }}" data-can-cancel-any="{{ '1' if can_cancel_any else '' }}"{% endblock %}

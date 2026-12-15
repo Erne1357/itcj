@@ -571,6 +571,19 @@ def _get_user_dept_code(db, user_id: int):
     return row[0] if row else None
 
 
+def _is_helpdesk_admin(db, user: dict) -> bool:
+    """Admin global del JWT o rol `admin` en helpdesk (directo o por puesto).
+
+    El usuario `admin` de prod tiene el rol de app, no el global: mirar solo el
+    JWT lo dejaba fuera.
+    """
+    from itcj2.core.services.authz_service import user_roles_in_app
+
+    if is_global_admin(user):
+        return True
+    return "admin" in user_roles_in_app(db, int(user["sub"]), "helpdesk")
+
+
 @router.post("/{ticket_id}/cancel")
 async def cancel_ticket(
     ticket_id: int,
@@ -586,6 +599,7 @@ async def cancel_ticket(
 
     user_id = int(user["sub"])
     user_dept_code = _get_user_dept_code(db, user_id)
+    is_admin = _is_helpdesk_admin(db, user)
 
     ticket = ticket_service.cancel_ticket(
         db,
@@ -593,13 +607,16 @@ async def cancel_ticket(
         user_id=user_id,
         reason=body.reason,
         user_dept_code=user_dept_code,
+        is_admin=is_admin,
     )
 
-    logger.info(f"Ticket {ticket.ticket_number} cancelado por usuario {user_id} (dept={user_dept_code})")
+    logger.info(f"Ticket {ticket.ticket_number} cancelado por usuario {user_id} (dept={user_dept_code}, admin={is_admin})")
 
     from itcj2.apps.helpdesk.services.notification_helper import HelpdeskNotificationHelper
     try:
-        canceled_by_comp_center = (user_dept_code == 'comp_center' and ticket.requester_id != user_id)
+        canceled_by_comp_center = (
+            (user_dept_code == 'comp_center' or is_admin) and ticket.requester_id != user_id
+        )
         HelpdeskNotificationHelper.notify_ticket_canceled(db, ticket)
         if canceled_by_comp_center:
             HelpdeskNotificationHelper.notify_ticket_canceled_by_comp_center(db, ticket)
