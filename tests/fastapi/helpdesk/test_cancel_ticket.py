@@ -59,6 +59,19 @@ def _make_headers(user_id: int) -> dict:
     return {"Cookie": f"itcj_token={token}"}
 
 
+@pytest.fixture(autouse=True)
+def _not_admin(request):
+    """El JWT de `_make_headers` es admin global solo para saltar `require_perms`;
+    la regla de "quién cancela" se prueba como NO admin salvo en
+    `TestCancelTicketAdmin`, que reparchea a True. `TestIsHelpdeskAdmin` prueba
+    la función real, así que ahí no se parchea."""
+    if request.node.cls is TestIsHelpdeskAdmin:
+        yield None
+        return
+    with patch("itcj2.apps.helpdesk.api.tickets._is_helpdesk_admin", return_value=False) as m:
+        yield m
+
+
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
@@ -272,6 +285,80 @@ class TestCancelTicketUnauthorized:
             app_client.app.dependency_overrides.pop(get_db, None)
 
         assert resp.status_code == 403
+
+
+class TestCancelTicketAdmin:
+    """Admin (global o rol `admin` de helpdesk) cancela como Centro de Cómputo,
+    aunque su puesto sea de otro departamento. Caso real: TK-2026-0483, EN
+    PROCESO, que el usuario `admin` (rol de app, no global) no podía cancelar."""
+
+    def _post(self, app_client, ticket, user_id):
+        mock_db = MagicMock()
+        mock_db.get.return_value = ticket
+        from itcj2.database import get_db
+
+        def override_db():
+            yield mock_db
+
+        app_client.app.dependency_overrides[get_db] = override_db
+        try:
+            return app_client.post(
+                f"{BASE}/{ticket.id}/cancel",
+                json={"reason": "Ya no requiere solucion"},
+                headers=_make_headers(user_id),
+            ), mock_db
+        finally:
+            app_client.app.dependency_overrides.pop(get_db, None)
+
+    @patch("itcj2.apps.helpdesk.api.tickets._get_user_dept_code", return_value="rh")
+    @patch("itcj2.apps.helpdesk.services.notification_helper.HelpdeskNotificationHelper.notify_ticket_canceled_by_comp_center")
+    @patch("itcj2.apps.helpdesk.services.notification_helper.HelpdeskNotificationHelper.notify_ticket_canceled")
+    @patch("itcj2.sockets.helpdesk.broadcast_ticket_status_changed", return_value=MagicMock())
+    def test_admin_cancels_other_in_progress_ticket(
+        self, mock_broadcast, mock_notify_canceled, mock_notify_comp_center, mock_dept_code,
+        _not_admin, app_client,
+    ):
+        _not_admin.return_value = True
+        ticket = _make_ticket(ticket_id=8, requester_id=99, status="IN_PROGRESS", assigned_to_user_id=7)
+
+        resp, mock_db = self._post(app_client, ticket, user_id=7676)
+
+        assert resp.status_code == 200, resp.text
+        assert ticket.status == "CANCELED"
+        log = mock_db.add.call_args[0][0]
+        assert (log.from_status, log.to_status, log.changed_by_id) == ("IN_PROGRESS", "CANCELED", 7676)
+        assert log.notes == "Cancelado por Centro de Cómputo: Ya no requiere solucion"
+        # El solicitante se entera, igual que cuando cancela Centro de Cómputo.
+        mock_notify_comp_center.assert_called_once()
+        mock_notify_canceled.assert_called_once()
+
+    @pytest.mark.parametrize("terminal_status", TERMINAL_STATUSES)
+    @patch("itcj2.apps.helpdesk.api.tickets._get_user_dept_code", return_value=None)
+    def test_admin_cannot_cancel_terminal_ticket(self, mock_dept_code, terminal_status, _not_admin, app_client):
+        _not_admin.return_value = True
+        ticket = _make_ticket(ticket_id=9, requester_id=99, status=terminal_status)
+
+        resp, _ = self._post(app_client, ticket, user_id=7676)
+
+        assert resp.status_code == 400
+
+
+class TestIsHelpdeskAdmin:
+    """`_is_helpdesk_admin`: admin global del JWT o rol `admin` de helpdesk."""
+
+    def test_global_admin_without_db(self):
+        from itcj2.apps.helpdesk.api.tickets import _is_helpdesk_admin
+
+        with patch("itcj2.core.services.authz_service.user_roles_in_app") as roles:
+            assert _is_helpdesk_admin(MagicMock(), {"sub": "1", "role": "admin"}) is True
+        roles.assert_not_called()
+
+    @pytest.mark.parametrize("roles, expected", [({"admin"}, True), ({"staff", "tech_soporte"}, False), (set(), False)])
+    def test_helpdesk_app_role(self, roles, expected):
+        from itcj2.apps.helpdesk.api.tickets import _is_helpdesk_admin
+
+        with patch("itcj2.core.services.authz_service.user_roles_in_app", return_value=roles):
+            assert _is_helpdesk_admin(MagicMock(), {"sub": "7676", "role": "staff"}) is expected
 
 
 class TestCancelTicketTerminalStatus:

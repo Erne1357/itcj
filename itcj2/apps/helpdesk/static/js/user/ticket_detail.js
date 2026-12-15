@@ -19,6 +19,7 @@
     let currentUserId = null;
     let splitScope = '';   // "all" | "own" | ""  (can_split, pages/nav.py)
     let splitTeam = '';    // "desarrollo" | "soporte" | ""  (equipo del actor)
+    let canCancelAny = false;  // admin: también cancela EN PROCESO (data-can-cancel-any)
 
     // ==================== HELPERS ====================
     function escapeHtml(str) {
@@ -41,6 +42,7 @@
         // el ticket de la revisita puede traer otro alcance/equipo.
         splitScope = (root && root.dataset.splitScope) || '';
         splitTeam = (root && root.dataset.splitTeam) || '';
+        canCancelAny = !!(root && root.dataset.canCancelAny);
 
         // Reset module state (guard against re-init on same session)
         currentTicket = null;
@@ -854,7 +856,8 @@
 
         const isRequester = typeof currentUserId !== 'undefined' && ticket.requester && ticket.requester.id === currentUserId;
         const canRate = isRequester && ['RESOLVED_SUCCESS', 'RESOLVED_FAILED'].includes(ticket.status) && !ticket.rating_attention;
-        const canCancel = ['PENDING', 'ASSIGNED'].includes(ticket.status);
+        const canCancel = ['PENDING', 'ASSIGNED'].includes(ticket.status)
+            || (canCancelAny && ticket.status === 'IN_PROGRESS');
 
         if (canRate) {
             html += `

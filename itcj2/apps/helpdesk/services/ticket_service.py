@@ -1065,6 +1065,7 @@ def cancel_ticket(
     user_id: int,
     reason: str = None,
     user_dept_code: str = None,
+    is_admin: bool = False,
 ) -> Ticket:
     """
     Cancela un ticket.
@@ -1073,12 +1074,14 @@ def cancel_ticket(
     - El solicitante original del ticket.
     - Cualquier usuario cuyo departamento activo tenga code='comp_center',
       siempre que el ticket no esté en estado terminal.
+    - Un admin (global del JWT o rol `admin` de helpdesk), con la misma regla que
+      Centro de Cómputo (mismas notas y notificación al solicitante).
     """
     ticket = db.get(Ticket, ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail='Ticket no encontrado')
 
-    is_comp_center = (user_dept_code == 'comp_center')
+    is_comp_center = (user_dept_code == 'comp_center') or is_admin
     is_requester = (ticket.requester_id == user_id)
 
     if not (is_comp_center or is_requester):

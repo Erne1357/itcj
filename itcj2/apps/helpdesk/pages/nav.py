@@ -493,6 +493,17 @@ def can_split(user: dict) -> str | None:
     return None
 
 
+def can_cancel_any(user: dict, user_roles) -> bool:
+    """¿Se ofrece "Cancelar" también EN PROCESO en el detalle del ticket?
+
+    Mismo criterio que `api/tickets.py::_is_helpdesk_admin` (el guard real):
+    admin global del JWT o rol `admin` de helpdesk.
+    """
+    from itcj2.dependencies import is_global_admin
+
+    return is_global_admin(user) or "admin" in user_roles
+
+
 def split_team(user: dict) -> str | None:
     """Equipo del actor (`"desarrollo" | "soporte" | None`) para "Partir".
 
